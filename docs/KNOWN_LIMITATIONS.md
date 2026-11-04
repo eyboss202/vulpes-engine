@@ -4,8 +4,9 @@ Aupus Engine is **pre-alpha**. This list is kept honest and current.
 
 ## General
 
-- Not usable for making games yet. There is no scene editing, runtime,
-  scripting, physics, audio or game export.
+- Not usable for making games yet. Scenes can be built in the Editor and
+  viewed (and simulated) in Aupus Player, but there is no game logic,
+  scripting, audio or game export.
 - Project and asset format **v0 is unstable**: files may change without
   migration between versions until a v1 format is designed.
 
@@ -73,10 +74,27 @@ Aupus Engine is **pre-alpha**. This list is kept honest and current.
   and a material handed to Material Studio becomes editable in the
   Editor again up to ~2 seconds after the Studio releases it (ADR 0010).
 - Log times are shown in UTC.
-- Aupus Player shows a scene and offers free-fly controls only: no game
-  logic, scripting, physics, audio or input mapping yet (scripting is a
-  Stage 3 decision). It uses an egui window (ADR 0013) and redraws
+- Aupus Player shows a scene, simulates its rigid bodies and offers
+  free-fly controls: no game logic, scripting or audio yet (scripting is
+  a Stage 3 decision). Its controls follow the project's input actions (ADR 0015);
+  project actions are only shown in its help overlay until game logic
+  exists. Looking around is always a mouse drag, and scrolling changes
+  the speed; neither can be rebound.
+- Input bindings are single keys or mouse buttons: no key combinations
+  (`Ctrl+S`), gamepads or mouse-movement axes. Left and right modifier
+  keys are not told apart. The Editor binds keys by pressing them, so a
+  key the window manager or OS intercepts cannot be captured there (use
+  `aupus input bind`). `input.toml` is not locked; the CLI and Editor
+  re-read it before each change. It uses an egui window (ADR 0013) and redraws
   continuously while open.
+- Physics (ADR 0016) runs only in Aupus Player, not in the Editor's
+  viewport, and its results are never saved. Shapes are boxes, spheres
+  and capsules (no mesh colliders); no joints, triggers, collision
+  layers or continuous collision detection, so small fast objects can
+  pass through thin ones. Kinematic bodies stay in place until game
+  logic exists. A slow frame rate slows the simulation down (at most 4
+  steps of 1/60 s per frame). Collider outlines are shown only for the
+  selected object and its body.
 - Crash recovery saves unsaved edits every 30 seconds, so up to 30
   seconds of work can be lost in a crash. Project settings hold only the
   name and the default scene.

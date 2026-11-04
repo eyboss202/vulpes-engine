@@ -81,6 +81,45 @@ enum Command {
     /// Generic asset operations.
     #[command(subcommand)]
     Asset(AssetCommand),
+    /// Input actions and their key bindings (input.toml).
+    #[command(subcommand)]
+    Input(InputCommand),
+}
+
+#[derive(Debug, Subcommand)]
+enum InputCommand {
+    /// Show the project's input actions and their bindings.
+    Show(ProjectArg),
+    /// List the key and mouse button names that can be bound.
+    Keys,
+    /// Bind keys to an action (the action is created if it does not exist).
+    Bind {
+        /// Action name (lowercase letters, digits and '_').
+        action: String,
+        /// Key names, e.g. W, Space, ArrowUp, Shift, MouseLeft.
+        #[arg(required = true)]
+        keys: Vec<String>,
+        #[command(flatten)]
+        project: ProjectArg,
+    },
+    /// Remove keys from an action (all of its keys when none are given).
+    Unbind {
+        /// Action name.
+        action: String,
+        /// Key names to remove.
+        keys: Vec<String>,
+        #[command(flatten)]
+        project: ProjectArg,
+    },
+    /// Remove a project action (built-in actions can only be unbound).
+    Remove {
+        /// Action name.
+        action: String,
+        #[command(flatten)]
+        project: ProjectArg,
+    },
+    /// Restore the default bindings of the built-in actions (project actions are kept).
+    Reset(ProjectArg),
 }
 
 #[derive(Debug, Subcommand)]
@@ -355,6 +394,15 @@ fn run(command: Command) -> Result<Output, CoreError> {
                     if let Some(c) = &e.camera {
                         parts.push(format!("camera: {}°", c.fov_y_degrees));
                     }
+                    if let Some(b) = &e.rigid_body {
+                        parts.push(match b.kind {
+                            aupus_core::BodyKind::Dynamic => format!("dynamic body: {} kg", b.mass),
+                            k => format!("{} body", k.label().to_lowercase()),
+                        });
+                    }
+                    if let Some(c) = &e.collider {
+                        parts.push(format!("collider: {}", c.shape.label().to_lowercase()));
+                    }
                     let [x, y, z] = e.translation;
                     out.push_str(&format!(
                         "{}- {} @ ({x}, {y}, {z}){}\n",
@@ -432,6 +480,7 @@ fn run(command: Command) -> Result<Output, CoreError> {
             };
             Ok(Output::ok(text, json!({ "ok": true, "references": refs })))
         }
+        Command::Input(cmd) => cmd_input(cmd),
         Command::Asset(AssetCommand::NewId { file, project }) => {
             let project = project.open()?;
             let path = ProjectPath::new(&file)?;
@@ -442,6 +491,115 @@ fn run(command: Command) -> Result<Output, CoreError> {
             ))
         }
     }
+}
+
+fn cmd_input(cmd: InputCommand) -> Result<Output, CoreError> {
+    use aupus_core::input::builtin;
+    use aupus_core::{InputKey, InputMap};
+
+    let parse_keys = |names: &[String]| -> Result<Vec<InputKey>, CoreError> {
+        names.iter().map(|n| InputKey::from_name(n)).collect()
+    };
+    let (project, map, changed) = match cmd {
+        InputCommand::Keys => {
+            let names: Vec<&str> = InputKey::ALL.iter().map(|k| k.name()).collect();
+            return Ok(Output::ok(
+                names.join(" "),
+                json!({ "ok": true, "keys": names }),
+            ));
+        }
+        InputCommand::Show(p) => {
+            let project = p.open()?;
+            let map = InputMap::load(&project)?;
+            (project, map, None)
+        }
+        InputCommand::Bind {
+            action,
+            keys,
+            project,
+        } => {
+            let project = project.open()?;
+            let keys = parse_keys(&keys)?;
+            let mut map = InputMap::load(&project)?;
+            for key in keys {
+                map.bind(&action, key)?;
+            }
+            (project, map, Some(format!("Bound keys to '{action}'.")))
+        }
+        InputCommand::Unbind {
+            action,
+            keys,
+            project,
+        } => {
+            let project = project.open()?;
+            let keys = parse_keys(&keys)?;
+            let mut map = InputMap::load(&project)?;
+            if keys.is_empty() {
+                map.unbind(&action, None)?;
+            }
+            for key in keys {
+                map.unbind(&action, Some(key))?;
+            }
+            (project, map, Some(format!("Updated '{action}'.")))
+        }
+        InputCommand::Remove { action, project } => {
+            let project = project.open()?;
+            let mut map = InputMap::load(&project)?;
+            map.remove_action(&action)?;
+            (project, map, Some(format!("Removed action '{action}'.")))
+        }
+        InputCommand::Reset(p) => {
+            let project = p.open()?;
+            let mut map = InputMap::load(&project)?;
+            map.reset_builtins();
+            (
+                project,
+                map,
+                Some("Restored the default bindings of the built-in actions.".to_string()),
+            )
+        }
+    };
+    if changed.is_some() {
+        map.save(&project)?;
+    }
+    let width = map.actions.iter().map(|a| a.name.len()).max().unwrap_or(0);
+    let mut text = changed.map(|m| m + "\n").unwrap_or_default();
+    for action in &map.actions {
+        let keys: Vec<&str> = action.keys.iter().map(|k| k.name()).collect();
+        let keys = if keys.is_empty() {
+            "(unbound)".to_string()
+        } else {
+            keys.join(", ")
+        };
+        let kind = if builtin(&action.name).is_some() {
+            "built-in"
+        } else {
+            "project"
+        };
+        text.push_str(&format!("{:width$}  {kind:8}  {keys}\n", action.name));
+    }
+    for (key, names) in map.conflicts() {
+        text.push_str(&format!(
+            "warning: {key} triggers several actions: {}\n",
+            names.join(", ")
+        ));
+    }
+    let actions: Vec<_> = map
+        .actions
+        .iter()
+        .map(|a| {
+            json!({
+                "name": a.name,
+                "keys": a.keys,
+                "builtin": builtin(&a.name).is_some(),
+                "description": builtin(&a.name).map(|b| b.description),
+            })
+        })
+        .collect();
+    Ok(Output::ok(
+        text,
+        json!({ "ok": true, "file": aupus_core::input::INPUT_FILE_NAME, "actions": actions }),
+    ))
 }
 
 fn cmd_new(path: &Path, name: Option<&str>) -> Result<Output, CoreError> {

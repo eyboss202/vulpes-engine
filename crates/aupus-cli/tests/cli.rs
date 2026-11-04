@@ -190,6 +190,23 @@ fn create_and_show_a_scene() {
     assert_eq!(shown["scene"]["entities"][0]["name"], "Sun");
     assert!(aupus(&project, &["validate"]).status.success());
 
+    // Physics components (written by the Editor) are listed and validated.
+    let file = project.join("assets/scenes/Level 1.scene.toml");
+    let mut text = std::fs::read_to_string(&file).unwrap();
+    text.push_str(
+        "\n[[entities]]\nid = \"6f1d1c1e-5b1a-4c55-9a51-0d7c2a9f0b11\"\nname = \"Ball\"\n\
+         [entities.rigid_body]\ntype = \"dynamic\"\nmass = 2.0\n\
+         [entities.collider]\nshape = \"sphere\"\nradius = 0.25\n",
+    );
+    std::fs::write(&file, text).unwrap();
+    let out = aupus(&project, &["scene", "show", &id]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.contains("dynamic body: 2 kg; collider: sphere"),
+        "{text}"
+    );
+    assert!(aupus(&project, &["validate"]).status.success());
+
     // Asking for a material id as a scene fails clearly.
     let mat = json(&aupus(&project, &["--json", "material", "new", "Paint"]));
     let out = aupus(&project, &["scene", "show", mat["id"].as_str().unwrap()]);
@@ -228,4 +245,75 @@ fn rename_refs_and_delete_assets() {
     assert!(String::from_utf8_lossy(&out.stdout).contains(".aupus"));
     let assets = json(&aupus(&project, &["--json", "assets"]));
     assert_eq!(assets["assets"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn input_bindings_can_be_shown_and_edited() {
+    let tmp = tempfile::tempdir().unwrap();
+    let project = tmp.path().join("p");
+    assert!(aupus(tmp.path(), &["new", "p"]).status.success());
+
+    let out = aupus(&project, &["--json", "input", "show"]);
+    assert!(out.status.success(), "{out:?}");
+    let shown = json(&out);
+    assert_eq!(shown["actions"][0]["name"], "move_forward");
+    assert_eq!(
+        shown["actions"][0]["keys"],
+        serde_json::json!(["W", "ArrowUp"])
+    );
+    assert!(!project.join("input.toml").exists(), "show does not write");
+
+    let out = aupus(&project, &["input", "bind", "jump", "space", "MouseLeft"]);
+    assert!(out.status.success(), "{out:?}");
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.contains("jump") && text.contains("Space, MouseLeft"),
+        "{text}"
+    );
+    assert!(project.join("input.toml").exists());
+
+    assert!(
+        aupus(&project, &["input", "unbind", "move_forward", "ArrowUp"])
+            .status
+            .success()
+    );
+    assert!(
+        aupus(&project, &["input", "bind", "toggle_help", "W"])
+            .status
+            .success()
+    );
+    let out = aupus(&project, &["input", "show"]);
+    assert!(String::from_utf8_lossy(&out.stdout).contains("warning: W triggers"));
+    let out = aupus(&project, &["--json", "validate"]);
+    assert_eq!(out.status.code(), Some(0), "conflicts are warnings");
+    assert_eq!(json(&out)["issues"][0]["code"], "input-key-conflict");
+
+    let out = aupus(&project, &["input", "bind", "jump", "Hyper"]);
+    assert_eq!(out.status.code(), Some(3));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("aupus input keys"));
+    assert_eq!(
+        aupus(&project, &["input", "remove", "sprint"])
+            .status
+            .code(),
+        Some(3)
+    );
+
+    assert!(aupus(&project, &["input", "reset"]).status.success());
+    assert!(
+        aupus(&project, &["input", "remove", "jump"])
+            .status
+            .success()
+    );
+    let shown = json(&aupus(&project, &["--json", "input", "show"]));
+    assert_eq!(
+        shown["actions"][0]["keys"],
+        serde_json::json!(["W", "ArrowUp"])
+    );
+    assert_eq!(
+        shown["actions"].as_array().unwrap().len(),
+        aupus_core::input::BUILTIN_ACTIONS.len()
+    );
+
+    let keys = json(&aupus(&project, &["--json", "input", "keys"]));
+    assert!(keys["keys"].as_array().unwrap().contains(&"ArrowUp".into()));
 }

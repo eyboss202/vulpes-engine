@@ -10,6 +10,7 @@ pub mod atomic;
 pub mod document;
 pub mod error;
 pub mod history;
+pub mod input;
 pub mod lock;
 pub mod material;
 pub mod mesh;
@@ -28,12 +29,16 @@ pub use document::{
 };
 pub use error::{CoreError, Result};
 pub use history::History;
+pub use input::{Action, InputKey, InputMap};
 pub use lock::{AssetLock, LockInfo, LockOutcome};
 pub use material::{AlphaMode, Material, TextureSlot};
 pub use mesh::{MeshAsset, MeshGeometry};
 pub use names::ProjectPath;
 pub use project::Project;
-pub use scene::{Camera, Entity, EntityId, Environment, Light, LightKind, MeshRenderer, Scene};
+pub use scene::{
+    BodyKind, Camera, Collider, ColliderShape, Entity, EntityId, Environment, Light, LightKind,
+    MeshRenderer, RigidBody, Scene, WorldCollider, WorldShape,
+};
 pub use validate::{Issue, Severity};
 pub use watch::ProjectWatcher;
 

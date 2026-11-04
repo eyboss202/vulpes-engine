@@ -22,3 +22,5 @@ Format: Context → Decision → Alternatives considered → Consequences.
 | [0012](0012-scene-format.md) | Scene assets: a flat list of entities in TOML | Accepted |
 | [0013](0013-scene-player.md) | Running scenes in a separate `aupus-player` process; camera component | Accepted |
 | [0014](0014-punctual-lights.md) | Point and spot lights in scenes | Accepted |
+| [0015](0015-input-actions.md) | Input actions in `input.toml` | Accepted |
+| [0016](0016-rigid-body-physics.md) | Rigid-body physics with Rapier | Accepted |

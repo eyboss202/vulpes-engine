@@ -161,6 +161,7 @@ pub fn validate_scene_structure(scene: &Scene) -> Vec<Issue> {
         }
     }
     let parents = scene.effective_parents();
+    let owners = scene.collider_owners();
     for e in &scene.entities {
         let label = if e.name.trim().is_empty() {
             "(unnamed)"
@@ -241,8 +242,60 @@ pub fn validate_scene_structure(scene: &Scene) -> Vec<Issue> {
                 format!("light '{label}' has an intensity below zero or not a number"),
             ));
         }
+        validate_physics(e, label, &owners, &mut issues);
     }
     issues
+}
+
+fn validate_physics(
+    e: &crate::scene::Entity,
+    label: &str,
+    owners: &std::collections::HashMap<crate::scene::EntityId, Option<crate::scene::EntityId>>,
+    issues: &mut Vec<Issue>,
+) {
+    use crate::scene::{BodyKind, ColliderShape};
+    let positive = |v: f32| v.is_finite() && v > 0.0;
+    if let Some(body) = &e.rigid_body {
+        if body.kind == BodyKind::Dynamic && !positive(body.mass) {
+            issues.push(Issue::error(
+                "value-out-of-range",
+                format!("rigid body '{label}' needs a mass above zero"),
+            ));
+        }
+        if !owners.values().any(|o| *o == Some(e.id)) {
+            issues.push(Issue::warning(
+                "physics-body-without-collider",
+                format!(
+                    "rigid body '{label}' has no collider, so it passes through everything; add a collider to it or a child"
+                ),
+            ));
+        }
+    }
+    if let Some(c) = &e.collider {
+        let dims_ok = match c.shape {
+            ColliderShape::Box => c.size().iter().all(|&v| positive(v)),
+            ColliderShape::Sphere => positive(c.radius()),
+            ColliderShape::Capsule => {
+                positive(c.radius()) && c.height().is_finite() && c.height() >= 0.0
+            }
+        };
+        if !dims_ok || !c.center.iter().all(|v| v.is_finite()) {
+            issues.push(Issue::error(
+                "value-out-of-range",
+                format!("collider '{label}' needs a size or radius above zero"),
+            ));
+        }
+        if !(c.friction.is_finite() && c.friction >= 0.0)
+            || !(c.restitution.is_finite() && (0.0..=1.0).contains(&c.restitution))
+        {
+            issues.push(Issue::error(
+                "value-out-of-range",
+                format!(
+                    "collider '{label}' needs a friction of at least 0 and a bounciness between 0 and 1"
+                ),
+            ));
+        }
+    }
 }
 
 /// Validates a scene: its structure plus every mesh and material it
@@ -445,5 +498,50 @@ mod tests {
         );
         assert!(issues[2].message.contains("not a PNG or JPEG"));
         assert_eq!(issues[0].file.as_deref(), Some("assets/missing.png"));
+    }
+}
+
+#[cfg(test)]
+mod physics_tests {
+    use super::*;
+    use crate::scene::{BodyKind, Collider, ColliderShape, RigidBody};
+
+    #[test]
+    fn physics_components_are_checked() {
+        let mut s = Scene::new("P");
+        let ball = s.add_entity("Ball", None);
+        let ghost = s.add_entity("Ghost", None);
+        let wall = s.add_entity("Wall", None);
+        s.entity_mut(ball).unwrap().rigid_body = Some(RigidBody::default());
+        s.entity_mut(ball).unwrap().collider = Some(Collider {
+            shape: ColliderShape::Sphere,
+            radius: Some(0.3),
+            restitution: 0.6,
+            ..Collider::default()
+        });
+        s.entity_mut(ghost).unwrap().rigid_body = Some(RigidBody {
+            kind: BodyKind::Kinematic,
+            mass: 0.0,
+        });
+        s.entity_mut(wall).unwrap().collider = Some(Collider::default());
+        let issues = validate_scene_structure(&s);
+        let codes: Vec<_> = issues.iter().map(|i| i.code).collect();
+        assert_eq!(codes, ["physics-body-without-collider"], "{issues:#?}");
+        assert!(issues[0].message.contains("Ghost"));
+
+        s.entity_mut(ball)
+            .unwrap()
+            .rigid_body
+            .as_mut()
+            .unwrap()
+            .mass = -1.0;
+        let c = s.entity_mut(wall).unwrap().collider.as_mut().unwrap();
+        c.size = Some([1.0, 0.0, 1.0]);
+        c.restitution = 2.0;
+        let errors = validate_scene_structure(&s)
+            .into_iter()
+            .filter(|i| i.severity == Severity::Error)
+            .count();
+        assert_eq!(errors, 3, "mass, size and restitution");
     }
 }

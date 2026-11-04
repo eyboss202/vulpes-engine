@@ -23,7 +23,7 @@ use egui::{Align, Key, KeyboardShortcut, Layout, Modifiers, RichText, Ui, Widget
 use egui_dock::{DockArea, DockState, NodeIndex, Style, TabViewer};
 use tracing::Level;
 
-use crate::model::{EditorModel, Focus, Notice};
+use crate::model::{EditorModel, Focus, InputEdit, Notice};
 
 /// The workspace panels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -162,6 +162,8 @@ enum Action {
     AddMeshEntity(AssetId),
     DeleteEntity(EntityId),
     DuplicateEntity(EntityId),
+    AddCollider(EntityId),
+    FitCollider(EntityId),
     Reparent(EntityId, Option<EntityId>),
     SelectEntity(Option<EntityId>),
     SetLocalTransform(EntityId, glam::Mat4),
@@ -176,6 +178,146 @@ enum Action {
     SetDefaultScene(Option<AssetId>),
     RenameProject(String),
     RevealProject,
+    EditInput(InputEdit),
+}
+
+/// The "Input" part of Project settings: the project's input actions
+/// (ADR 0015) with their keys. Keys are added by pressing them.
+fn input_section(
+    ui: &mut Ui,
+    input: &Result<aupus_core::InputMap, String>,
+    capture: &mut Option<String>,
+    new_action: &mut String,
+    actions: &mut Vec<Action>,
+) {
+    use aupus_core::input::{INPUT_FILE_NAME, builtin};
+
+    widgets::section_header(ui, "Input");
+    ui.label(
+        RichText::new(format!(
+            "Actions used by Aupus Player, saved in {INPUT_FILE_NAME}. Any bound key triggers its action."
+        ))
+        .small()
+        .color(palette::TEXT_MUTED),
+    );
+    ui.add_space(spacing::SM);
+    let map = match input {
+        Ok(map) => map,
+        Err(e) => {
+            *capture = None;
+            widgets::callout(
+                ui,
+                Tone::Error,
+                &format!("{INPUT_FILE_NAME} cannot be used"),
+                &format!(
+                    "{e}\nFix the file, or delete it to use the default controls. Aupus Player uses the defaults until then."
+                ),
+            );
+            return;
+        }
+    };
+    if capture.as_deref().is_some_and(|c| map.action(c).is_none()) {
+        *capture = None;
+    }
+    egui::Grid::new("input-actions")
+        .num_columns(2)
+        .spacing([spacing::MD, spacing::SM])
+        .min_col_width(110.0)
+        .show(ui, |ui| {
+            for action in &map.actions {
+                let b = builtin(&action.name);
+                let label = widgets::property_label(ui, &action.name);
+                if let Some(b) = b {
+                    label.on_hover_text(b.description);
+                }
+                ui.horizontal_wrapped(|ui| {
+                    for &key in &action.keys {
+                        let chip = ui
+                            .add(egui::Button::new(
+                                RichText::new(format!("{key}  ×")).monospace().small(),
+                            ))
+                            .on_hover_text("Remove this key");
+                        if chip.clicked() {
+                            actions.push(Action::EditInput(InputEdit::Unbind(
+                                action.name.clone(),
+                                key,
+                            )));
+                        }
+                    }
+                    if action.keys.is_empty() {
+                        ui.label(RichText::new("unbound").small().color(palette::TEXT_FAINT));
+                    }
+                    if capture.as_deref() == Some(action.name.as_str()) {
+                        let field = ui.add(
+                            egui::Button::new(
+                                RichText::new("Press a key or click here…")
+                                    .small()
+                                    .color(palette::ACCENT),
+                            )
+                            .sense(egui::Sense::hover()),
+                        );
+                        let pressed =
+                            ui.input(|i| aupus_ui::input::captured_key(i, field.hovered()));
+                        if let Some(key) = pressed {
+                            *capture = None;
+                            actions
+                                .push(Action::EditInput(InputEdit::Bind(action.name.clone(), key)));
+                        } else if ui.small_button("Cancel").clicked() {
+                            *capture = None;
+                        }
+                    } else if ui
+                        .small_button("+ Key")
+                        .on_hover_text("Bind another key or mouse button")
+                        .clicked()
+                    {
+                        *capture = Some(action.name.clone());
+                    }
+                    if b.is_none()
+                        && ui
+                            .small_button("Remove")
+                            .on_hover_text("Remove this project action")
+                            .clicked()
+                    {
+                        actions.push(Action::EditInput(InputEdit::Remove(action.name.clone())));
+                    }
+                });
+                ui.end_row();
+            }
+        });
+    for (key, names) in map.conflicts() {
+        widgets::status_dot(
+            ui,
+            format!("{key} triggers several actions: {}", names.join(", ")),
+            Tone::Warning,
+        );
+    }
+    ui.add_space(spacing::SM);
+    ui.horizontal(|ui| {
+        let field = ui.add(
+            egui::TextEdit::singleline(new_action)
+                .hint_text("new_action_name")
+                .desired_width(180.0),
+        );
+        let valid = aupus_core::input::validate_action_name(new_action).is_ok();
+        let add = ui
+            .add_enabled(valid, egui::Button::new("Add action"))
+            .on_disabled_hover_text("Lowercase letters, digits and '_', starting with a letter");
+        let enter = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+        if valid && (add.clicked() || enter) {
+            actions.push(Action::EditInput(InputEdit::Add(
+                new_action.trim().to_string(),
+            )));
+        }
+        if ui
+            .button("Reset built-in keys")
+            .on_hover_text(
+                "Restore the default keys of the built-in actions; project actions are kept",
+            )
+            .clicked()
+        {
+            actions.push(Action::EditInput(InputEdit::ResetBuiltins));
+        }
+    });
 }
 
 /// Minimum level shown in the log panel.
@@ -237,6 +379,10 @@ struct State {
     show_scene: bool,
     last_autosave: Instant,
     project_name_input: Option<String>,
+    /// The input action waiting for a key press in Project settings.
+    input_capture: Option<String>,
+    /// Name typed for a new input action.
+    new_action_input: String,
 }
 
 /// The Aupus Editor application.
@@ -279,6 +425,8 @@ impl EditorApp {
             show_scene: true,
             last_autosave: Instant::now(),
             project_name_input: None,
+            input_capture: None,
+            new_action_input: String::new(),
         };
         if state.viewport.is_none() {
             tracing::warn!("no wgpu render state: the 3D viewport is unavailable");
@@ -636,6 +784,14 @@ impl State {
                 let r = self.model.duplicate_entity(id);
                 self.report(r.map(|_| ()), "Could not duplicate");
             }
+            Action::AddCollider(id) => {
+                let r = self.model.add_collider(id);
+                self.report(r, "Could not add the collider");
+            }
+            Action::FitCollider(id) => {
+                let r = self.model.fit_collider_to_mesh(id);
+                self.report(r, "Could not fit the collider");
+            }
             Action::Reparent(id, parent) => {
                 let r = self.model.reparent_entity(id, parent);
                 self.report(r, "Could not move the object");
@@ -654,6 +810,14 @@ impl State {
                 DocTarget::Material => self.model.discard_material_recovery(),
                 DocTarget::Scene => self.model.discard_scene_recovery(),
             },
+            Action::EditInput(edit) => {
+                let added = matches!(edit, InputEdit::Add(_));
+                let r = self.model.edit_input(edit);
+                if added && r.is_ok() {
+                    self.new_action_input.clear();
+                }
+                self.report(r, "Could not change the input actions");
+            }
             Action::SetDefaultScene(id) => {
                 let r = self.model.set_default_scene(id);
                 self.report(r, "Could not change the default scene");
@@ -712,7 +876,8 @@ impl State {
     }
 
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
-        if !matches!(self.modal, Modal::None) {
+        // A key pressed while binding an input action is not a shortcut.
+        if !matches!(self.modal, Modal::None) || self.input_capture.is_some() {
             return;
         }
         let text_focused = ctx.memory(|m| m.focused().is_some());
@@ -1463,6 +1628,14 @@ impl State {
                     ui.label(session.db.len().to_string());
                     ui.end_row();
                 });
+            ui.add_space(spacing::LG);
+            input_section(
+                ui,
+                &session.input,
+                &mut self.input_capture,
+                &mut self.new_action_input,
+                &mut actions,
+            );
         });
         self.actions.extend(actions);
     }
@@ -2117,6 +2290,51 @@ mod tests {
         }
     }
 
+    #[test]
+    fn input_keys_are_bound_by_pressing_them() {
+        use aupus_core::{InputKey, InputMap};
+        use egui_kittest::kittest::Queryable;
+        if !aupus_ui::testing::gpu_available_or_skip("editor input settings") {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let dirs = AppDirs::under(&dir.path().join("home"));
+        let (project, _) = sample_project(dir.path());
+        let mut h = harness(&dirs, LaunchArgs::project(project.root()));
+        h.set_size(egui::vec2(1440.0, 2600.0));
+        h.run_steps(3);
+        h.state_mut()
+            .state
+            .model
+            .edit_input(InputEdit::Add("jump".into()))
+            .unwrap();
+        let path = h.state().dock.find_tab(&Tab::Project).unwrap();
+        h.state_mut().dock.set_active_tab(path).unwrap();
+        h.run_steps(3);
+
+        h.get_all_by_label("+ Key").last().unwrap().click();
+        h.run_steps(2);
+        assert_eq!(h.state().state.input_capture.as_deref(), Some("jump"));
+        h.key_press(egui::Key::Space);
+        h.run_steps(3);
+        assert!(h.state().state.input_capture.is_none());
+        assert_eq!(
+            InputMap::load(&project).unwrap().keys("jump"),
+            [InputKey::Space]
+        );
+        h.render()
+            .unwrap()
+            .save(aupus_ui::testing::screenshot_path("editor-input"))
+            .unwrap();
+
+        h.get_by_label("Space  ×").click();
+        h.run_steps(3);
+        assert!(InputMap::load(&project).unwrap().keys("jump").is_empty());
+        h.get_by_label("Remove").click();
+        h.run_steps(3);
+        assert!(InputMap::load(&project).unwrap().action("jump").is_none());
+    }
+
     fn harness(dirs: &AppDirs, args: LaunchArgs) -> egui_kittest::Harness<'static, EditorApp> {
         let dirs = dirs.clone();
         egui_kittest::Harness::builder()
@@ -2248,6 +2466,39 @@ mod tests {
             .unwrap()
             .save(aupus_ui::testing::screenshot_path("editor-scene"))
             .unwrap();
+
+        // Physics: a dynamic cube with a collider fitted to its mesh (outlined
+        // in the view) over a static floor collider.
+        {
+            let st = &mut h.state_mut().state;
+            let doc = st.model.scene_mut().unwrap();
+            let named = |n: &str| {
+                doc.current
+                    .entities
+                    .iter()
+                    .find(|e| e.name == n)
+                    .unwrap()
+                    .id
+            };
+            let (cube, plane) = (named("Cube"), named("Plane"));
+            doc.current.entity_mut(cube).unwrap().rigid_body =
+                Some(aupus_core::RigidBody::default());
+            doc.commit();
+            st.model.add_collider(cube).unwrap();
+            st.model.add_collider(plane).unwrap();
+            st.model.select_entity(Some(cube));
+        }
+        // Tall enough for the whole Inspector.
+        h.set_size(egui::vec2(1440.0, 1300.0));
+        h.run_steps(4);
+        h.render()
+            .unwrap()
+            .save(aupus_ui::testing::screenshot_path("editor-physics"))
+            .unwrap();
+        use egui_kittest::kittest::Queryable;
+        h.get_by_label("Remove rigid body");
+        h.get_by_label("Fit to mesh");
+        h.set_size(egui::vec2(1440.0, 900.0));
         h.state_mut().state.discard_scene();
         h.state_mut().state.model.close_scene();
         h.state_mut().state.select(id);

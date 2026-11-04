@@ -65,6 +65,15 @@ pub enum CoreError {
 
     #[error("file watching failed: {0}")]
     Watch(String),
+
+    #[error("unknown key '{name}'; run 'aupus input keys' to list the key names")]
+    UnknownKey { name: String },
+
+    #[error("no input action named '{name}'")]
+    UnknownAction { name: String },
+
+    #[error("'{name}' is a built-in action and cannot be removed; unbind its keys instead")]
+    BuiltinAction { name: String },
 }
 
 impl CoreError {

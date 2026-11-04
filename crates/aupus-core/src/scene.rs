@@ -238,6 +238,284 @@ impl Default for Light {
     }
 }
 
+/// How a rigid body moves (ADR 0016).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BodyKind {
+    /// Moved by gravity, collisions and forces.
+    #[default]
+    Dynamic,
+    /// Never moves (walls, floors); same as a collider without a body.
+    Static,
+    /// Moved only by game logic or animation; pushes dynamic bodies.
+    Kinematic,
+}
+
+impl BodyKind {
+    /// Every kind, for menus.
+    pub const ALL: [BodyKind; 3] = [BodyKind::Dynamic, BodyKind::Static, BodyKind::Kinematic];
+
+    /// Display name.
+    pub fn label(self) -> &'static str {
+        match self {
+            BodyKind::Dynamic => "Dynamic",
+            BodyKind::Static => "Static",
+            BodyKind::Kinematic => "Kinematic",
+        }
+    }
+}
+
+fn default_mass() -> f32 {
+    1.0
+}
+fn is_default_mass(m: &f32) -> bool {
+    *m == default_mass()
+}
+
+/// Rigid body component: the entity (with its children) is moved by the
+/// physics simulation in Aupus Player.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RigidBody {
+    /// How the body moves.
+    #[serde(rename = "type", default)]
+    pub kind: BodyKind,
+    /// Mass in kilograms (dynamic bodies), spread over its colliders.
+    #[serde(default = "default_mass", skip_serializing_if = "is_default_mass")]
+    pub mass: f32,
+}
+
+impl Default for RigidBody {
+    fn default() -> Self {
+        RigidBody {
+            kind: BodyKind::Dynamic,
+            mass: default_mass(),
+        }
+    }
+}
+
+/// Shape of a collider, in the entity's local space (scaled with it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ColliderShape {
+    /// A box of `size`.
+    #[default]
+    Box,
+    /// A sphere of `radius`.
+    Sphere,
+    /// A capsule along local Y: `height` between the centres of its end
+    /// spheres of `radius`.
+    Capsule,
+}
+
+impl ColliderShape {
+    /// Every shape, for menus.
+    pub const ALL: [ColliderShape; 3] = [
+        ColliderShape::Box,
+        ColliderShape::Sphere,
+        ColliderShape::Capsule,
+    ];
+
+    /// Display name.
+    pub fn label(self) -> &'static str {
+        match self {
+            ColliderShape::Box => "Box",
+            ColliderShape::Sphere => "Sphere",
+            ColliderShape::Capsule => "Capsule",
+        }
+    }
+}
+
+fn default_friction() -> f32 {
+    0.5
+}
+fn is_default_friction(f: &f32) -> bool {
+    *f == default_friction()
+}
+fn is_zero(f: &f32) -> bool {
+    *f == 0.0
+}
+fn is_zero3(v: &[f32; 3]) -> bool {
+    *v == [0.0; 3]
+}
+
+/// Collider component: the solid shape used by physics. It belongs to the
+/// nearest rigid body on the entity or its ancestors; without one it is
+/// static.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Collider {
+    /// Shape.
+    #[serde(default)]
+    pub shape: ColliderShape,
+    /// Box size (full extents), local units.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<[f32; 3]>,
+    /// Sphere or capsule radius, local units.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radius: Option<f32>,
+    /// Capsule height between its end-sphere centres, local units.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<f32>,
+    /// Centre of the shape relative to the entity, local units.
+    #[serde(default = "zero3", skip_serializing_if = "is_zero3")]
+    pub center: [f32; 3],
+    /// Friction coefficient (0 = ice).
+    #[serde(
+        default = "default_friction",
+        skip_serializing_if = "is_default_friction"
+    )]
+    pub friction: f32,
+    /// Bounciness (0 = none, 1 = keeps all speed).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub restitution: f32,
+}
+
+impl Default for Collider {
+    /// A 1 m box.
+    fn default() -> Self {
+        Collider {
+            shape: ColliderShape::Box,
+            size: None,
+            radius: None,
+            height: None,
+            center: zero3(),
+            friction: default_friction(),
+            restitution: 0.0,
+        }
+    }
+}
+
+impl Collider {
+    /// Box size (default 1 m cube).
+    pub fn size(&self) -> [f32; 3] {
+        self.size.unwrap_or([1.0; 3])
+    }
+
+    /// Sphere/capsule radius (default 0.5 m).
+    pub fn radius(&self) -> f32 {
+        self.radius.unwrap_or(0.5)
+    }
+
+    /// Capsule height (default 1 m).
+    pub fn height(&self) -> f32 {
+        self.height.unwrap_or(1.0)
+    }
+
+    /// A collider of `shape` that encloses the local box `min..max`
+    /// (e.g. a mesh's bounds).
+    pub fn fitted(shape: ColliderShape, min: [f32; 3], max: [f32; 3]) -> Collider {
+        let (min, max) = (Vec3::from(min), Vec3::from(max));
+        let size = (max - min).max(Vec3::splat(0.001));
+        let mut c = Collider {
+            shape,
+            center: ((min + max) * 0.5).to_array(),
+            ..Collider::default()
+        };
+        match shape {
+            ColliderShape::Box => c.size = Some(size.to_array()),
+            ColliderShape::Sphere => c.radius = Some(size.max_element() * 0.5),
+            ColliderShape::Capsule => {
+                let radius = size.x.max(size.z) * 0.5;
+                c.radius = Some(radius);
+                c.height = Some((size.y - 2.0 * radius).max(0.0));
+            }
+        }
+        c
+    }
+
+    /// Changes the shape, keeping a similar extent.
+    pub fn set_shape(&mut self, shape: ColliderShape) {
+        if shape == self.shape {
+            return;
+        }
+        let (min, max) = self.local_bounds();
+        let (friction, restitution) = (self.friction, self.restitution);
+        *self = Collider::fitted(shape, min, max);
+        self.friction = friction;
+        self.restitution = restitution;
+    }
+
+    /// The collider placed in the world by its entity's world transform
+    /// `world`, with the scale folded into the shape's dimensions (the
+    /// way physics uses it): a sphere grows with the largest scale axis, a
+    /// capsule's radius with the larger of X and Z.
+    pub fn in_world(&self, world: Mat4) -> WorldCollider {
+        let (scale, rotation, translation) = world.to_scale_rotation_translation();
+        let rotation = if rotation.is_finite() && rotation.length_squared() > 0.0 {
+            rotation.normalize()
+        } else {
+            Quat::IDENTITY
+        };
+        let s = scale.abs();
+        let shape = match self.shape {
+            ColliderShape::Box => WorldShape::Box {
+                half_extents: Vec3::from(self.size()).abs() * s * 0.5,
+            },
+            ColliderShape::Sphere => WorldShape::Sphere {
+                radius: self.radius().abs() * s.max_element(),
+            },
+            ColliderShape::Capsule => WorldShape::Capsule {
+                half_height: self.height().abs() * s.y * 0.5,
+                radius: self.radius().abs() * s.x.max(s.z),
+            },
+        };
+        WorldCollider {
+            center: translation + rotation * (Vec3::from(self.center) * scale),
+            rotation,
+            shape,
+        }
+    }
+
+    /// The shape's local bounding box.
+    pub fn local_bounds(&self) -> ([f32; 3], [f32; 3]) {
+        let half = match self.shape {
+            ColliderShape::Box => Vec3::from(self.size()) * 0.5,
+            ColliderShape::Sphere => Vec3::splat(self.radius()),
+            ColliderShape::Capsule => {
+                let r = self.radius();
+                Vec3::new(r, r + self.height() * 0.5, r)
+            }
+        };
+        let c = Vec3::from(self.center);
+        ((c - half).to_array(), (c + half).to_array())
+    }
+}
+
+/// A collider's shape in world units (see [`Collider::in_world`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum WorldShape {
+    /// Box with these half extents.
+    Box {
+        /// Half the size along each local axis.
+        half_extents: Vec3,
+    },
+    /// Sphere.
+    Sphere {
+        /// Radius.
+        radius: f32,
+    },
+    /// Capsule along the local Y axis.
+    Capsule {
+        /// Half the distance between the end-sphere centres.
+        half_height: f32,
+        /// Radius.
+        radius: f32,
+    },
+}
+
+/// A collider in world space: where its centre is, how it is turned, and
+/// its scaled shape.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WorldCollider {
+    /// World position of the shape's centre.
+    pub center: Vec3,
+    /// World rotation.
+    pub rotation: Quat,
+    /// Shape in world units.
+    pub shape: WorldShape,
+}
+
 /// An object in a scene.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -267,6 +545,12 @@ pub struct Entity {
     /// Camera component.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub camera: Option<Camera>,
+    /// Rigid body component (ADR 0016).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rigid_body: Option<RigidBody>,
+    /// Collider component (ADR 0016).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collider: Option<Collider>,
 }
 
 impl Entity {
@@ -282,6 +566,8 @@ impl Entity {
             mesh_renderer: None,
             light: None,
             camera: None,
+            rigid_body: None,
+            collider: None,
         }
     }
 
@@ -466,6 +752,27 @@ impl Scene {
             resolve(e.id, &parents, &local, &mut world);
         }
         world
+    }
+
+    /// For every entity with a collider: the entity whose rigid body it
+    /// belongs to (itself or its nearest ancestor with a rigid body), or
+    /// `None` for a static collider.
+    pub fn collider_owners(&self) -> HashMap<EntityId, Option<EntityId>> {
+        let parents = self.effective_parents();
+        self.entities
+            .iter()
+            .filter(|e| e.collider.is_some())
+            .map(|e| {
+                let mut current = Some(e.id);
+                while let Some(c) = current {
+                    if self.entity(c).is_some_and(|x| x.rigid_body.is_some()) {
+                        return (e.id, Some(c));
+                    }
+                    current = parents.get(&c).copied().flatten();
+                }
+                (e.id, None)
+            })
+            .collect()
     }
 
     /// The first camera entity (in list order): its id, world transform
@@ -778,6 +1085,99 @@ name = "Lamp"
         l.set_kind(LightKind::Point);
         assert_eq!(l.range(), DEFAULT_LIGHT_RANGE);
         assert_eq!(l.cone_degrees(), DEFAULT_SPOT_CONE, "defaults when absent");
+    }
+
+    #[test]
+    fn physics_components_round_trip_and_find_their_body() {
+        let mut s = Scene::new("P");
+        let crate_ = s.add_entity("Crate", None);
+        let lid = s.add_entity("Lid", Some(crate_));
+        let floor = s.add_entity("Floor", None);
+        s.entity_mut(crate_).unwrap().rigid_body = Some(RigidBody::default());
+        s.entity_mut(lid).unwrap().collider = Some(Collider::default());
+        s.entity_mut(floor).unwrap().collider = Some(Collider {
+            size: Some([10.0, 0.2, 10.0]),
+            friction: 0.8,
+            ..Collider::default()
+        });
+        let text = s.to_toml().unwrap();
+        assert!(text.contains("[entities.rigid_body]"), "{text}");
+        assert!(
+            !text.contains("mass"),
+            "default mass is not written: {text}"
+        );
+        assert!(!text.contains("restitution"), "{text}");
+        assert_eq!(Scene::from_toml(Path::new("x"), &text).unwrap(), s);
+
+        let owners = s.collider_owners();
+        assert_eq!(
+            owners[&lid],
+            Some(crate_),
+            "a child collider belongs to the body"
+        );
+        assert_eq!(owners[&floor], None, "static");
+        assert_eq!(owners.len(), 2);
+    }
+
+    #[test]
+    fn colliders_are_placed_and_scaled_in_the_world() {
+        let world = Mat4::from_scale_rotation_translation(
+            Vec3::new(2.0, 3.0, 1.0),
+            Quat::from_rotation_y(std::f32::consts::FRAC_PI_2),
+            Vec3::new(1.0, 0.0, 0.0),
+        );
+        let c = Collider {
+            center: [1.0, 0.0, 0.0],
+            ..Collider::default()
+        };
+        let w = c.in_world(world);
+        // Local +X (scaled ×2) points along world −Z after a 90° turn.
+        assert!(
+            (w.center - Vec3::new(1.0, 0.0, -2.0)).length() < 1e-5,
+            "{w:?}"
+        );
+        let WorldShape::Box { half_extents } = w.shape else {
+            panic!("{w:?}")
+        };
+        assert!((half_extents - Vec3::new(1.0, 1.5, 0.5)).length() < 1e-5);
+        let sphere = Collider {
+            shape: ColliderShape::Sphere,
+            ..Collider::default()
+        };
+        let WorldShape::Sphere { radius } = sphere.in_world(world).shape else {
+            panic!()
+        };
+        assert!((radius - 1.5).abs() < 1e-5);
+        let capsule = Collider {
+            shape: ColliderShape::Capsule,
+            ..Collider::default()
+        };
+        let WorldShape::Capsule {
+            half_height,
+            radius,
+        } = capsule.in_world(world).shape
+        else {
+            panic!()
+        };
+        assert!((half_height - 1.5).abs() < 1e-5 && (radius - 1.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn colliders_fit_bounds_and_keep_extent_when_reshaped() {
+        let c = Collider::fitted(ColliderShape::Box, [-1.0, 0.0, -0.5], [1.0, 2.0, 0.5]);
+        assert_eq!(c.size, Some([2.0, 2.0, 1.0]));
+        assert_eq!(c.center, [0.0, 1.0, 0.0]);
+        let s = Collider::fitted(ColliderShape::Sphere, [-1.0; 3], [1.0; 3]);
+        assert_eq!(s.radius, Some(1.0));
+        let cap = Collider::fitted(ColliderShape::Capsule, [-0.5, -1.0, -0.5], [0.5, 1.0, 0.5]);
+        assert_eq!((cap.radius(), cap.height()), (0.5, 1.0));
+        assert_eq!(cap.local_bounds(), ([-0.5, -1.0, -0.5], [0.5, 1.0, 0.5]));
+
+        let mut c = Collider { friction: 0.1, ..c };
+        c.set_shape(ColliderShape::Sphere);
+        assert_eq!(c.radius(), 1.0);
+        assert_eq!(c.size, None, "box fields dropped");
+        assert_eq!(c.friction, 0.1, "material kept");
     }
 
     #[test]

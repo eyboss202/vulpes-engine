@@ -4,6 +4,7 @@ description = "Aupus Engine project and asset model, and the shared operations e
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 publish.workspace = true
 authors.workspace = true
 

@@ -167,11 +167,36 @@ Any small `.glb` works, e.g. the Khronos glTF sample models (`Box`,
 |---|---|---|
 | P1 | Scene with objects → Hierarchy **Add ▾ → Camera**; move it with the gizmo to look at the objects. | Hierarchy shows "camera"; Inspector shows Field of view (50°). |
 | P2 | Make a change, then **Run ▶** (or F5). | "Save changes?" names the scene; Save → Aupus Player opens full-window from the camera's viewpoint. The Editor stays usable. |
-| P3 | In the player: WASD, Q/E, drag to look, Shift, scroll, R, H. | Movement and looking work; scroll changes the speed shown in the overlay; R returns to the start; H hides the help. |
+| P3 | In the player: WASD (and arrow keys), Q/E, drag to look, Shift, scroll, R, H. | Movement and looking work; the help lists every action with its keys and highlights the ones held; scroll changes the speed shown in the overlay; R returns to the start; H hides the help. |
 | P4 | With the player open, change a material colour in the Editor and save; move an object and save the scene. | The player shows the changes within ~1 s without restarting. |
 | P5 | Delete the camera entity, save, Run again. | The player frames the whole scene instead. |
 | P6 | `./target/debug/aupus-player` without arguments; and with a wrong scene id. | A clear red message explains how to run a scene; no crash. |
 | P7 | Move `aupus-player` out of `target/debug`, then Run. | Red error naming the expected path and `AUPUS_BIN_DIR`. |
+
+## Input actions (Stage 3, increment 22)
+
+| # | Step | Expected |
+|---|---|---|
+| I1 | Editor → **Project** tab. | An "Input" section lists the eleven built-in actions (including `pause_physics` and `restart`) with their keys as chips. |
+| I2 | **+ Key** on `move_forward`, press `I`. Then click the `W ×` chip. | `I` appears and `W` disappears; `input.toml` appears next to `aupus-project.toml`. Gizmo shortcuts (W/E/R) did not fire while the key was captured. |
+| I3 | **+ Key** on `sprint`, then click the "Press a key or click here…" field with the right mouse button. | `MouseRight` is bound. **Cancel** on another capture binds nothing. |
+| I4 | Type `jump` in the new-action field, **Add action**, bind Space. Bind `H` to `jump` too. | `jump` has Remove; a warning says H triggers several actions. Validate shows the same warning. |
+| I5 | With Aupus Player open (Run ▶), change bindings in the Editor. | Within ~1 s the player's help shows the new keys and `I` flies forward, `W` no longer does; holding Space highlights `jump`. |
+| I6 | Write `keys = ["Hyper"]` into `input.toml` by hand. | The Editor shows a red callout explaining the problem and does not overwrite the file; the player keeps working with default controls and says so in orange. Deleting the file restores the defaults. |
+| I7 | **Reset built-in keys**. | Built-in actions get their default keys back; `jump` is kept. |
+
+## Physics (Stage 3, increment 23)
+
+| # | Step | Expected |
+|---|---|---|
+| F1 | Scene with a Plane and a Cube above it (Position Y = 3). Select the Cube → **Add component ▾ → Rigid body**, then **Add component ▾ → Collider**. | Rigid body (Dynamic, 1 kg) and Collider (Box, sized to the cube) sections appear; a green wireframe box surrounds the cube in the viewport. Undo removes the collider in one step. |
+| F2 | Select the Plane → **Add component ▾ → Collider**. | Note says "Static: no rigid body on this object or its parents."; a flat green box outlines the plane. |
+| F3 | Save, **Run ▶**. | The cube falls and comes to rest on the plane; the help overlay shows "physics running · 1 body · 2 colliders" and the time. |
+| F4 | In the player: **P**, then **P** again; then **Backspace**. | P freezes and resumes the cube (overlay says "paused" in orange); Backspace puts it back at the start and it falls again. |
+| F5 | Cube collider → Shape **Sphere**, Bounciness 0.8; save. | The player restarts within ~1 s; the cube now rolls/bounces like a ball. Back in the Editor, **Fit to mesh** resizes the sphere around the cube; friction and bounciness are kept. |
+| F6 | Add a child Empty under the Cube with a Capsule collider; select the Cube. | Both colliders are outlined; the child's note says it moves with the Cube's rigid body; in the player they fall as one object. |
+| F7 | Remove the Cube's collider (keep the child's), and remove the child. | Problems shows "rigid body 'Cube' has no collider…" as a warning; in the player the cube falls through the floor. |
+| F8 | `aupus scene show <UUID>` on that scene. | Lines show `dynamic body: 1 kg; collider: box` etc. |
 
 ## Project settings and recovery (Stage 2, increment 13)
 

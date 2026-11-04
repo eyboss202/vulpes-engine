@@ -15,9 +15,9 @@ use aupus_app::launch::{AppId, LaunchArgs, Launcher};
 use aupus_core::assetdb::list_image_files;
 use aupus_core::document::AssetDocument;
 use aupus_core::{
-    AssetDatabase, AssetId, AssetKind, DiskEvent, DocumentAsset, EntityId, Issue, LockInfo,
-    Material, MaterialDocument, MeshRenderer, OpenResult, Project, ProjectPath, ProjectWatcher,
-    Scene, SceneDocument, TextureSlot, ops,
+    AssetDatabase, AssetId, AssetKind, Collider, DiskEvent, DocumentAsset, EntityId, InputKey,
+    InputMap, Issue, LockInfo, Material, MaterialDocument, MeshRenderer, OpenResult, Project,
+    ProjectPath, ProjectWatcher, Scene, SceneDocument, TextureSlot, ops,
 };
 use aupus_render::PreviewShape;
 
@@ -56,6 +56,21 @@ struct Handoff {
     seen_holder: bool,
 }
 
+/// A change to the project's input map (see [`EditorModel::edit_input`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InputEdit {
+    /// Bind a key to an action (created if needed).
+    Bind(String, InputKey),
+    /// Remove a key from an action.
+    Unbind(String, InputKey),
+    /// Add a project action without keys.
+    Add(String),
+    /// Remove a project action.
+    Remove(String),
+    /// Restore the default bindings of the built-in actions.
+    ResetBuiltins,
+}
+
 /// An open project.
 #[derive(Debug)]
 pub struct Session {
@@ -87,6 +102,9 @@ pub struct Session {
     pub material_recovery: Option<(Material, SystemTime)>,
     /// Unsaved scene edits found from an earlier session.
     pub scene_recovery: Option<(Scene, SystemTime)>,
+    /// The project's input actions (`input.toml`), or why the file cannot
+    /// be read. Reloaded when changes are polled.
+    pub input: Result<InputMap, String>,
     handoff: Option<Handoff>,
     watcher: Option<ProjectWatcher>,
 }
@@ -136,6 +154,7 @@ impl EditorModel {
             Ok(())
         });
         tracing::info!(project = %project.root().display(), "opened project \"{}\"", project.name());
+        let input = InputMap::load(&project).map_err(|e| e.to_string());
         self.session = Some(Session {
             project,
             db,
@@ -150,6 +169,7 @@ impl EditorModel {
             scene_lock_holder: None,
             material_recovery: None,
             scene_recovery: None,
+            input,
             handoff: None,
             watcher,
         });
@@ -189,6 +209,30 @@ impl EditorModel {
         s.project
             .set_default_scene(scene)
             .map_err(|e| e.to_string())
+    }
+
+    /// Changes the project's input map. The file is re-read first so that
+    /// edits made by other tools are kept; nothing is written when it is
+    /// invalid.
+    pub fn edit_input(&mut self, edit: InputEdit) -> Result<(), String> {
+        let s = self.session_mut()?;
+        let mut map = InputMap::load(&s.project).map_err(|e| e.to_string());
+        let result = map.as_mut().map_err(|e| e.clone()).and_then(|m| {
+            match &edit {
+                InputEdit::Bind(action, key) => m.bind(action, *key).map(drop),
+                InputEdit::Unbind(action, key) => m.unbind(action, Some(*key)).map(drop),
+                InputEdit::Add(action) => m.add_action(action),
+                InputEdit::Remove(action) => m.remove_action(action),
+                InputEdit::ResetBuiltins => {
+                    m.reset_builtins();
+                    Ok(())
+                }
+            }
+            .and_then(|()| m.save(&s.project))
+            .map_err(|e| e.to_string())
+        });
+        s.input = map;
+        result
     }
 
     /// Writes unsaved edits of the open documents to their recovery files
@@ -664,6 +708,58 @@ impl EditorModel {
         Ok(copy)
     }
 
+    /// Local bounds of the mesh drawn by entity `id` in the open scene.
+    fn entity_mesh_bounds(&mut self, id: EntityId) -> Result<([f32; 3], [f32; 3]), String> {
+        let session = self
+            .session
+            .as_ref()
+            .ok_or_else(|| "Open a project first.".to_string())?;
+        let mesh = session
+            .scene
+            .as_ref()
+            .and_then(|d| d.current.entity(id))
+            .and_then(|e| e.mesh_renderer.as_ref())
+            .map(|r| r.mesh)
+            .ok_or_else(|| "The object has no mesh renderer.".to_string())?;
+        ops::mesh_bounds(session.project.root(), &session.db, mesh)
+    }
+
+    /// Gives entity `id` a collider (ADR 0016): a box around its mesh when
+    /// it has one, otherwise a 1 m box. Records an undo step.
+    pub fn add_collider(&mut self, id: EntityId) -> Result<(), String> {
+        let collider = match self.entity_mesh_bounds(id) {
+            Ok((lo, hi)) => Collider::fitted(aupus_core::ColliderShape::Box, lo, hi),
+            Err(_) => Collider::default(),
+        };
+        let doc = self.editable_scene()?;
+        let e = doc
+            .current
+            .entity_mut(id)
+            .ok_or_else(|| "The entity does not exist.".to_string())?;
+        if e.collider.is_some() {
+            return Err("The object already has a collider.".to_string());
+        }
+        e.collider = Some(collider);
+        doc.commit();
+        Ok(())
+    }
+
+    /// Resizes entity `id`'s collider to enclose its mesh, keeping the
+    /// shape, friction and bounciness. Records an undo step.
+    pub fn fit_collider_to_mesh(&mut self, id: EntityId) -> Result<(), String> {
+        let (lo, hi) = self.entity_mesh_bounds(id)?;
+        let doc = self.editable_scene()?;
+        let Some(c) = doc.current.entity_mut(id).and_then(|e| e.collider.as_mut()) else {
+            return Err("The object has no collider.".to_string());
+        };
+        let mut fitted = Collider::fitted(c.shape, lo, hi);
+        fitted.friction = c.friction;
+        fitted.restitution = c.restitution;
+        *c = fitted;
+        doc.commit();
+        Ok(())
+    }
+
     /// Moves an entity under another one (or to the top level).
     pub fn reparent_entity(
         &mut self,
@@ -848,6 +944,7 @@ impl EditorModel {
             Err(e) => notices.push(Notice::Error(format!("Could not rescan the project: {e}"))),
         }
         s.images = list_image_files(&s.project).unwrap_or_default();
+        s.input = InputMap::load(&s.project).map_err(|e| e.to_string());
         if let Some(scene) = &mut s.scene {
             sync_notice(scene, "scene", &mut notices);
             s.scene_lock_holder = None;
@@ -1032,6 +1129,48 @@ mod tests {
             LockOutcome::Acquired(l) => l,
             LockOutcome::HeldBy(i) => panic!("held by {i:?}"),
         }
+    }
+
+    #[test]
+    fn input_map_is_edited_and_external_changes_are_kept() {
+        use aupus_core::input::actions;
+        let (_d, mut e, p) = editor();
+        let input = |e: &EditorModel| e.session.as_ref().unwrap().input.clone().unwrap();
+        assert_eq!(input(&e), InputMap::default());
+
+        e.edit_input(InputEdit::Add("jump".into())).unwrap();
+        e.edit_input(InputEdit::Bind("jump".into(), InputKey::Space))
+            .unwrap();
+        // Another tool (the CLI) changes the file meanwhile.
+        let mut other = InputMap::load(&p).unwrap();
+        other.bind("crouch", InputKey::C).unwrap();
+        other.save(&p).unwrap();
+        e.edit_input(InputEdit::Unbind(actions::MOVE_UP.into(), InputKey::E))
+            .unwrap();
+        let map = InputMap::load(&p).unwrap();
+        assert_eq!(map.keys("crouch"), [InputKey::C], "external edit kept");
+        assert_eq!(map.keys("jump"), [InputKey::Space]);
+        assert!(map.keys(actions::MOVE_UP).is_empty());
+        assert_eq!(input(&e), map);
+
+        assert!(
+            e.edit_input(InputEdit::Remove(actions::SPRINT.into()))
+                .is_err()
+        );
+        assert!(e.edit_input(InputEdit::Add("Bad Name".into())).is_err());
+        e.edit_input(InputEdit::Remove("jump".into())).unwrap();
+        e.edit_input(InputEdit::ResetBuiltins).unwrap();
+        assert_eq!(input(&e).keys(actions::MOVE_UP), [InputKey::E]);
+
+        // An invalid file is reported and never overwritten.
+        std::fs::write(InputMap::path(&p), "broken = [").unwrap();
+        e.poll_changes(true);
+        assert!(e.session.as_ref().unwrap().input.is_err());
+        assert!(e.edit_input(InputEdit::ResetBuiltins).is_err());
+        assert_eq!(
+            std::fs::read_to_string(InputMap::path(&p)).unwrap(),
+            "broken = ["
+        );
     }
 
     #[test]
@@ -1242,6 +1381,67 @@ mod tests {
             e.import_mesh(&bad)
                 .unwrap_err()
                 .contains("cannot be imported as a mesh")
+        );
+    }
+
+    #[test]
+    fn colliders_fit_the_mesh_and_undo() {
+        let (_d, mut e, _p) = editor();
+        e.create_scene("Level").unwrap();
+        let cube = e.add_primitive(PreviewShape::Cube).unwrap();
+        let empty = e.add_entity("Empty", None, None).unwrap();
+
+        e.add_collider(empty).unwrap();
+        let collider = |e: &EditorModel, id| {
+            e.session
+                .as_ref()
+                .unwrap()
+                .scene
+                .as_ref()
+                .unwrap()
+                .current
+                .entity(id)
+                .unwrap()
+                .collider
+                .clone()
+        };
+        assert_eq!(
+            collider(&e, empty),
+            Some(Collider::default()),
+            "no mesh: 1 m box"
+        );
+        assert!(e.add_collider(empty).is_err(), "only one");
+        assert!(e.fit_collider_to_mesh(empty).is_err(), "no mesh to fit");
+
+        e.add_collider(cube).unwrap();
+        let c = collider(&e, cube).unwrap();
+        let (lo, hi) = c.local_bounds();
+        assert!(hi[1] > lo[1] && hi[0] > lo[0], "fitted to the cube: {c:?}");
+
+        // Shrink it, then fit again: the shape and material stay.
+        let doc = e.scene_mut().unwrap();
+        let c = doc
+            .current
+            .entity_mut(cube)
+            .unwrap()
+            .collider
+            .as_mut()
+            .unwrap();
+        c.set_shape(aupus_core::ColliderShape::Sphere);
+        c.radius = Some(0.1);
+        c.friction = 0.9;
+        doc.commit();
+        e.fit_collider_to_mesh(cube).unwrap();
+        let c = collider(&e, cube).unwrap();
+        assert_eq!(c.shape, aupus_core::ColliderShape::Sphere);
+        assert!(c.radius() > 0.1);
+        assert_eq!(c.friction, 0.9);
+
+        e.scene_mut().unwrap().undo();
+        assert_eq!(
+            collider(&e, cube).unwrap().radius,
+            Some(0.1),
+            "fitting is one undo step"
         );
     }
 

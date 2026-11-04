@@ -5,6 +5,7 @@
 //! look like one ecosystem.
 
 pub mod gizmo;
+pub mod input;
 pub mod material_editor;
 pub mod project_picker;
 pub mod scene_view;

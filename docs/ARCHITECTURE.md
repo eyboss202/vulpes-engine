@@ -18,6 +18,9 @@ and their rationale are in `docs/decisions/`.
                                aupus-core (project/asset model, operations)
 ```
 
+`aupus-player` also uses `aupus-physics` (Rapier, ADR 0016), which
+depends only on `aupus-core`.
+
 Applications are separate processes (ADR 0004). They share data only
 through project files on disk.
 
@@ -30,11 +33,12 @@ See ADR 0006 for responsibilities. Current state:
 | `aupus-core` | implemented and tested (increment 2) |
 | `aupus-app` | implemented and tested (increment 3) |
 | `aupus-cli` (`aupus`) | implemented, end-to-end tested (increment 3); see `docs/CLI.md` |
-| `aupus-ui` | theme + shared widgets (increment 4), ADR 0009; `shell` (window options), `testing` (headless screenshot helpers) |
+| `aupus-ui` | theme + shared widgets (increment 4), ADR 0009; `shell` (window options), `testing` (headless screenshot helpers), `input` (`InputKey` ↔ egui keys/modifiers/pointer buttons, per-frame `ActionState`, key capture; ADR 0015) |
 | `aupus-hub` | Hub application (increment 5): `model.rs` (testable state/operations), `app.rs` (egui UI) |
 | `aupus-render` | wgpu material preview renderer (increment 6), egui-free; headless rendering for tests |
 | `aupus-material-studio` | Material Studio (increment 6): `model.rs` (open/lock/save/import/external changes), `app.rs` (egui UI) |
-| `aupus-player` | Aupus Player (increment 15, ADR 0013): runs one scene full-window from its first camera with free-fly controls; reloads on file changes. `model.rs` (project, scene, reload, start camera), `app.rs` (window) |
+| `aupus-player` | Aupus Player (increment 15, ADR 0013): runs one scene full-window from its first camera with free-fly controls driven by the project's input actions (ADR 0015) and simulates its physics (ADR 0016) on a copy of the scene; reloads on file changes. `model.rs` (project, scene, input map, physics run/pause/restart, reload, start camera), `app.rs` (window) |
+| `aupus-physics` | Rigid-body physics (increment 23, ADR 0016), no UI types: `Simulation` builds a Rapier world from a scene's rigid bodies and colliders, steps at a fixed 60 Hz and writes dynamic poses back into a scene copy |
 | `aupus-editor` | Aupus Editor (increments 7, 12): `model.rs` (asset selection, open scene + entity selection and edit operations, save, hand-off to Material Studio, validation, change polling), `app.rs` (egui_dock workspace: Assets, Hierarchy, Viewport, Inspector, Problems, Log), `app/scene_ui.rs` (Hierarchy, scene view, entity inspector) |
 
 `aupus-ui` also holds the pieces the Editor and Material Studio share:
@@ -84,9 +88,10 @@ without the Studio taking it). See ADR 0010.
 | `lock` | Advisory per-asset locks in `.aupus/locks/`, stale-lock detection (pid + process start time). |
 | `assetdb` | In-memory asset index, rescan with change list (added/modified/removed), duplicate-id detection. |
 | `watch` | `notify`-based watcher on `assets/`, filters save artifacts and hidden files. |
-| `ops` | Shared operations: create material/scene, save-as, find by id, import texture, import mesh, create mesh from glTF data, rename asset, delete asset (to `.aupus/trash/`), find references, assign new id, validate project. |
+| `ops` | Shared operations: create material/scene, save-as, find by id, import texture, import mesh, create mesh from glTF data, mesh bounds, rename asset, delete asset (to `.aupus/trash/`), find references, assign new id, validate project. |
 | `mesh` | Mesh assets (ADR 0011): `MeshAsset` descriptor (`*.mesh.toml`) and glTF 2.0 loading into one merged `MeshGeometry` (node transforms baked, normals/tangents generated when missing). |
-| `scene` | Scene assets (ADR 0012, 0014): `Scene`/`Entity` (flat list, parent ids, TRS, mesh renderer, directional/point/spot light, camera), world transforms, edit operations (add, remove subtree, reparent keeping the world transform, duplicate). |
+| `scene` | Scene assets (ADR 0012, 0014): `Scene`/`Entity` (flat list, parent ids, TRS, mesh renderer, directional/point/spot light, camera, rigid body, collider), world transforms, collider ownership and world-space collider shapes (`Collider::in_world`, ADR 0016), edit operations (add, remove subtree, reparent keeping the world transform, duplicate). |
+| `input` | Input actions (ADR 0015): `InputKey` (named keys, modifiers, mouse buttons), `InputMap` (`input.toml`: actions and bindings, built-in player actions with defaults, bind/unbind/add/remove/reset, conflicts), validation. |
 | `history` | Snapshot undo/redo; the UI commits one step per finished interaction (e.g. one slider drag). |
 | `document` | `AssetDocument<T: DocumentAsset>` (`MaterialDocument`, `SceneDocument`): an open asset with saved/current versions, undo/redo, its lock or read-only mode, save/save-as, and reconciliation with changes made on disk by other programs. Shared by Material Studio and the Editor. Crash recovery: editable documents write unsaved edits to `.aupus/recovery/<uuid>.toml` (`autosave`, every 30 s in the GUIs) and offer them when reopened (`recovered`, `restore`); saving or discarding removes them. Read-only documents never write or offer recovery. |
 
@@ -95,6 +100,7 @@ without the Studio taking it). See ADR 0010.
 ```
 MyGame/
 ├── aupus-project.toml          # manifest
+├── input.toml                  # optional, ADR 0015: input actions and their keys
 ├── .gitignore                  # ignores .aupus/
 ├── assets/
 │   ├── materials/

@@ -4,6 +4,7 @@ description = "Aupus Editor: the integrated editor for whole Aupus projects."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 publish.workspace = true
 authors.workspace = true
 

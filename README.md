@@ -29,9 +29,14 @@ Stage 1 (ecosystem foundation) is implemented and awaiting verification:
 - Stage 2 (in progress): import glTF meshes, build scenes in the Editor
   (hierarchy, gizmos, materials, lights, cameras), and run them in Aupus
   Player to look around as a player would.
+- Stage 3 (in progress): shadows, point and spot lights, a sky
+  environment, project input actions (`input.toml`) that the player's
+  controls follow, editable in the Editor or with `aupus input`, and
+  rigid-body physics: give objects a rigid body and colliders in the
+  Editor, and they fall and collide in Aupus Player.
 
-There is no game logic, scripting, physics, audio or game export yet:
-the player shows a scene and lets you fly around it. See
+There is no game logic, scripting, audio or game export yet: the player
+shows a scene, simulates its physics and lets you fly around it. See
 [`docs/STAGE_1_REPORT.md`](docs/STAGE_1_REPORT.md) and
 [`docs/STAGE_2_REPORT.md`](docs/STAGE_2_REPORT.md) for the evidence,
 [`docs/STATUS.md`](docs/STATUS.md) for the precise current state and

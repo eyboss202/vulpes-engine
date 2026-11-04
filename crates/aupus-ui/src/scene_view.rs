@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use aupus_core::{AssetDatabase, EntityId, Material, Scene};
+use aupus_core::{AssetDatabase, EntityId, Material, Scene, WorldCollider, WorldShape};
 use aupus_render::{OrbitCamera, PreviewRenderer, PreviewTarget, SceneRenderInfo, SceneRenderer};
 use eframe::egui_wgpu::{self, wgpu};
 use egui::{Pos2, Rect, Sense, Stroke, TextureId, Ui, Vec2};
@@ -288,6 +288,9 @@ impl SceneViewport {
         {
             self.outline(ui, rect, *lo, *hi);
         }
+        if let Some(sel) = selected {
+            draw_colliders(ui, &proj, scene, &world, sel);
+        }
         draw_icons(ui, &proj, &icons, selected, length);
         if let Some((_, w)) = target {
             // Draw at the transform being dragged, so the gizmo follows.
@@ -347,20 +350,7 @@ impl SceneViewport {
         };
         let stroke = Stroke::new(1.5, palette::ORANGE);
         let painter = ui.painter().with_clip_rect(rect);
-        for (a, b) in [
-            (0, 1),
-            (2, 3),
-            (4, 5),
-            (6, 7),
-            (0, 2),
-            (1, 3),
-            (4, 6),
-            (5, 7),
-            (0, 4),
-            (1, 5),
-            (2, 6),
-            (3, 7),
-        ] {
+        for (a, b) in BOX_EDGES {
             if let (Some(pa), Some(pb)) = (to_screen(corner(a)), to_screen(corner(b))) {
                 painter.line_segment([pa, pb], stroke);
             }
@@ -425,6 +415,109 @@ impl SceneViewport {
         }
     }
 }
+
+/// Draws the colliders of `selected` and those belonging to its rigid
+/// body, as wireframes.
+fn draw_colliders(
+    ui: &Ui,
+    proj: &Projector,
+    scene: &Scene,
+    world: &std::collections::HashMap<EntityId, Mat4>,
+    selected: EntityId,
+) {
+    let owners = scene.collider_owners();
+    let painter = ui.painter().with_clip_rect(proj.rect);
+    let stroke = Stroke::new(1.5, palette::SUCCESS);
+    for (id, owner) in &owners {
+        if *id != selected && *owner != Some(selected) {
+            continue;
+        }
+        let (Some(e), Some(w)) = (scene.entity(*id), world.get(id)) else {
+            continue;
+        };
+        let Some(c) = &e.collider else { continue };
+        for (a, b) in collider_lines(&c.in_world(*w)) {
+            if let (Some(pa), Some(pb)) = (proj.to_screen(a), proj.to_screen(b)) {
+                painter.line_segment([pa, pb], stroke);
+            }
+        }
+    }
+}
+
+/// World-space line segments outlining a collider: a box's edges, three
+/// great circles of a sphere, a capsule's end rings, sides and caps.
+pub fn collider_lines(c: &WorldCollider) -> Vec<(Vec3, Vec3)> {
+    const SEGMENTS: usize = 32;
+    let at = |p: Vec3| c.center + c.rotation * p;
+    // Points on an arc in the plane of `u`, `v` around local `o`.
+    let arc =
+        |out: &mut Vec<(Vec3, Vec3)>, o: Vec3, u: Vec3, v: Vec3, r: f32, from: f32, to: f32| {
+            let n = ((SEGMENTS as f32) * (to - from).abs() / std::f32::consts::TAU)
+                .ceil()
+                .max(1.0) as usize;
+            let point = |i: usize| {
+                let t = from + (to - from) * i as f32 / n as f32;
+                at(o + (u * t.cos() + v * t.sin()) * r)
+            };
+            for i in 0..n {
+                out.push((point(i), point(i + 1)));
+            }
+        };
+    let tau = std::f32::consts::TAU;
+    let pi = std::f32::consts::PI;
+    let mut out = Vec::new();
+    match c.shape {
+        WorldShape::Box { half_extents: h } => {
+            let corner = |i: usize| {
+                at(Vec3::new(
+                    if i & 1 == 0 { -h.x } else { h.x },
+                    if i & 2 == 0 { -h.y } else { h.y },
+                    if i & 4 == 0 { -h.z } else { h.z },
+                ))
+            };
+            for (a, b) in BOX_EDGES {
+                out.push((corner(a), corner(b)));
+            }
+        }
+        WorldShape::Sphere { radius } => {
+            arc(&mut out, Vec3::ZERO, Vec3::X, Vec3::Y, radius, 0.0, tau);
+            arc(&mut out, Vec3::ZERO, Vec3::Y, Vec3::Z, radius, 0.0, tau);
+            arc(&mut out, Vec3::ZERO, Vec3::Z, Vec3::X, radius, 0.0, tau);
+        }
+        WorldShape::Capsule {
+            half_height: hh,
+            radius: r,
+        } => {
+            let (top, bottom) = (Vec3::Y * hh, -Vec3::Y * hh);
+            arc(&mut out, top, Vec3::Z, Vec3::X, r, 0.0, tau);
+            arc(&mut out, bottom, Vec3::Z, Vec3::X, r, 0.0, tau);
+            for side in [Vec3::X, -Vec3::X, Vec3::Z, -Vec3::Z] {
+                out.push((at(top + side * r), at(bottom + side * r)));
+            }
+            for u in [Vec3::X, Vec3::Z] {
+                arc(&mut out, top, u, Vec3::Y, r, 0.0, pi);
+                arc(&mut out, bottom, u, Vec3::Y, r, pi, tau);
+            }
+        }
+    }
+    out
+}
+
+/// Corner index pairs of a box's 12 edges (bit 0 = x, 1 = y, 2 = z).
+const BOX_EDGES: [(usize, usize); 12] = [
+    (0, 1),
+    (2, 3),
+    (4, 5),
+    (6, 7),
+    (0, 2),
+    (1, 3),
+    (4, 6),
+    (5, 7),
+    (0, 4),
+    (1, 5),
+    (2, 6),
+    (3, 7),
+];
 
 /// A light or camera shown as an icon at its origin.
 struct EntityIcon {
@@ -563,6 +656,43 @@ fn draw_gizmo(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use aupus_core::{Collider, ColliderShape};
+
+    #[test]
+    fn collider_outlines_enclose_the_shape() {
+        let world = Mat4::from_translation(Vec3::new(0.0, 2.0, 0.0));
+        let extent = |c: &Collider| {
+            let lines = collider_lines(&c.in_world(world));
+            let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+            for (a, b) in &lines {
+                lo = lo.min(a.min(*b));
+                hi = hi.max(a.max(*b));
+            }
+            (lines.len(), lo, hi)
+        };
+        let (n, lo, hi) = extent(&Collider::default());
+        assert_eq!(n, 12);
+        assert_eq!(
+            (lo, hi),
+            (Vec3::new(-0.5, 1.5, -0.5), Vec3::new(0.5, 2.5, 0.5))
+        );
+        let sphere = Collider {
+            shape: ColliderShape::Sphere,
+            ..Collider::default()
+        };
+        let (_, lo, hi) = extent(&sphere);
+        assert!((hi.y - 2.5).abs() < 1e-4 && (lo.x + 0.5).abs() < 1e-4);
+        let capsule = Collider {
+            shape: ColliderShape::Capsule,
+            ..Collider::default()
+        };
+        // Height 1 between the end-sphere centres plus radius 0.5 each end.
+        let (_, lo, hi) = extent(&capsule);
+        assert!(
+            (hi.y - 3.0).abs() < 1e-4 && (lo.y - 1.0).abs() < 1e-4,
+            "{lo} {hi}"
+        );
+    }
 
     #[test]
     fn rays_hit_the_nearest_face_of_boxes() {

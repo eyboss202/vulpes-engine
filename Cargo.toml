@@ -8,6 +8,7 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 publish = false
 authors = ["eyboss202"]
+repository = "https://github.com/eyboss202/aupus-engine"
 
 [workspace.dependencies]
 # Internal crates
@@ -15,6 +16,7 @@ aupus-core = { path = "crates/aupus-core" }
 aupus-app = { path = "crates/aupus-app" }
 aupus-ui = { path = "crates/aupus-ui" }
 aupus-render = { path = "crates/aupus-render" }
+aupus-physics = { path = "crates/aupus-physics" }
 
 # Serialization and data
 serde = { version = "1.0.229", features = ["derive"] }
@@ -36,6 +38,8 @@ egui-wgpu = "0.36.2"
 egui_dock = "0.21.1"
 wgpu = "30.0.1"
 glam = { version = "0.34.2", features = ["bytemuck"] }
+# Physics (ADR 0016)
+rapier3d = "0.36.1"
 bytemuck = { version = "1.25.2", features = ["derive"] }
 pollster = "1.0.1"
 rfd = "0.17.2"

@@ -298,6 +298,25 @@ pub fn import_mesh(
     )
 }
 
+/// Local bounding box (min, max) of mesh `id`, read from its glTF source.
+pub fn mesh_bounds(
+    project_root: &Path,
+    db: &AssetDatabase,
+    id: AssetId,
+) -> std::result::Result<([f32; 3], [f32; 3]), String> {
+    let entry = db
+        .mesh(id)
+        .ok_or_else(|| format!("mesh {id} is not in the project"))?;
+    let mesh = entry.mesh().expect("filtered to meshes");
+    let path = mesh.source_path(project_root, &entry.path)?;
+    let geometry =
+        crate::mesh::load_geometry(&path).map_err(|e| format!("mesh '{}': {e}", mesh.name))?;
+    if geometry.vertex_count() == 0 {
+        return Err(format!("mesh '{}' has no vertices", mesh.name));
+    }
+    Ok(geometry.bounds)
+}
+
 /// Creates a mesh asset named `name` from a self-contained glTF file in
 /// memory (e.g. a generated primitive). Fails if the data does not load or
 /// needs external buffer files.
@@ -603,6 +622,7 @@ pub fn validate_project(project: &Project) -> Result<ProjectReport> {
             }
         }
     }
+    issues.extend(crate::input::validate_input(project));
     if let Some(id) = project.manifest().default_scene
         && db.by_id(id).is_none_or(|e| e.scene().is_none())
     {
@@ -834,6 +854,11 @@ mod tests {
         assert!(create_mesh_from_gltf(&p, "X", external.as_bytes()).is_err());
         assert!(create_mesh_from_gltf(&p, "Y", b"junk").is_err());
         assert!(validate_project(&p).unwrap().issues.is_empty());
+
+        let db = AssetDatabase::scan(&p).unwrap();
+        let (lo, hi) = mesh_bounds(p.root(), &db, mesh.id).unwrap();
+        assert!(lo.iter().zip(hi).all(|(a, b)| *a <= b), "{lo:?} {hi:?}");
+        assert!(mesh_bounds(p.root(), &db, AssetId::new()).is_err());
     }
 
     #[test]

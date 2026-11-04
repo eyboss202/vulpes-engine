@@ -1,7 +1,9 @@
 //! Scene editing panels: the Hierarchy, the scene view in the Viewport and
 //! the entity inspector.
 
-use aupus_core::{AssetId, Entity, EntityId, Light, MeshRenderer, Scene};
+use aupus_core::{
+    AssetId, BodyKind, ColliderShape, Entity, EntityId, Light, MeshRenderer, RigidBody, Scene,
+};
 use aupus_render::PreviewShape;
 use aupus_ui::material_editor;
 use aupus_ui::scene_view::AssetPayload;
@@ -525,6 +527,14 @@ impl State {
             }
             None => return,
         };
+        // Whose rigid body this entity's collider belongs to.
+        let owner_name = doc
+            .current
+            .collider_owners()
+            .get(&id)
+            .copied()
+            .flatten()
+            .and_then(|o| doc.current.entity(o).map(|b| (o, b.name.clone())));
         let Some(e) = doc.current.entity_mut(id) else {
             return;
         };
@@ -745,12 +755,168 @@ impl State {
                     }
                 }
 
+                if let Some(b) = &mut e.rigid_body {
+                    widgets::section_header(ui, "Rigid body");
+                    let mut remove = false;
+                    egui::Grid::new("entity-body")
+                        .num_columns(2)
+                        .spacing([spacing::MD, spacing::SM])
+                        .min_col_width(90.0)
+                        .show(ui, |ui| {
+                            widgets::property_label(ui, "Type");
+                            egui::ComboBox::from_id_salt("body-kind")
+                                .selected_text(b.kind.label())
+                                .show_ui(ui, |ui| {
+                                    for k in BodyKind::ALL {
+                                        ui.selectable_value(&mut b.kind, k, k.label());
+                                    }
+                                });
+                            ui.end_row();
+                            if b.kind == BodyKind::Dynamic {
+                                widgets::property_label(ui, "Mass");
+                                ui.add(
+                                    egui::DragValue::new(&mut b.mass)
+                                        .speed(0.05)
+                                        .range(0.001..=1_000_000.0)
+                                        .suffix(" kg"),
+                                );
+                                ui.end_row();
+                            }
+                        });
+                    ui.label(
+                        RichText::new(match b.kind {
+                            BodyKind::Dynamic => {
+                                "Falls and collides in Aupus Player, with its children. \
+                                 Colliders on it and its children give it its shape."
+                            }
+                            BodyKind::Static => "Never moves; other bodies collide with it.",
+                            BodyKind::Kinematic => {
+                                "Moved only by game logic; pushes dynamic bodies. \
+                                 It stays in place until scripting exists."
+                            }
+                        })
+                        .small()
+                        .color(palette::TEXT_FAINT),
+                    );
+                    if ui.small_button("Remove rigid body").clicked() {
+                        remove = true;
+                    }
+                    if remove {
+                        e.rigid_body = None;
+                    }
+                }
+
+                if let Some(c) = &mut e.collider {
+                    widgets::section_header(ui, "Collider");
+                    let mut remove = false;
+                    egui::Grid::new("entity-collider")
+                        .num_columns(2)
+                        .spacing([spacing::MD, spacing::SM])
+                        .min_col_width(90.0)
+                        .show(ui, |ui| {
+                            widgets::property_label(ui, "Shape");
+                            let mut shape = c.shape;
+                            egui::ComboBox::from_id_salt("collider-shape")
+                                .selected_text(shape.label())
+                                .show_ui(ui, |ui| {
+                                    for k in ColliderShape::ALL {
+                                        ui.selectable_value(&mut shape, k, k.label());
+                                    }
+                                });
+                            if shape != c.shape {
+                                c.set_shape(shape);
+                            }
+                            ui.end_row();
+                            match c.shape {
+                                ColliderShape::Box => {
+                                    let mut size = c.size();
+                                    vec3_row(ui, "Size", &mut size, 0.01);
+                                    if size != c.size() {
+                                        c.size = Some(size.map(|x| x.max(0.0)));
+                                    }
+                                }
+                                ColliderShape::Sphere | ColliderShape::Capsule => {
+                                    widgets::property_label(ui, "Radius");
+                                    let mut r = c.radius();
+                                    if ui
+                                        .add(
+                                            egui::DragValue::new(&mut r)
+                                                .speed(0.01)
+                                                .range(0.0..=10_000.0)
+                                                .suffix(" m"),
+                                        )
+                                        .changed()
+                                    {
+                                        c.radius = Some(r);
+                                    }
+                                    ui.end_row();
+                                }
+                            }
+                            if c.shape == ColliderShape::Capsule {
+                                widgets::property_label(ui, "Height")
+                                    .on_hover_text("Between the centres of the two end spheres");
+                                let mut h = c.height();
+                                if ui
+                                    .add(
+                                        egui::DragValue::new(&mut h)
+                                            .speed(0.01)
+                                            .range(0.0..=10_000.0)
+                                            .suffix(" m"),
+                                    )
+                                    .changed()
+                                {
+                                    c.height = Some(h);
+                                }
+                                ui.end_row();
+                            }
+                            vec3_row(ui, "Center", &mut c.center, 0.01);
+                            widgets::property_label(ui, "Friction");
+                            ui.add(
+                                egui::DragValue::new(&mut c.friction)
+                                    .speed(0.01)
+                                    .range(0.0..=10.0),
+                            );
+                            ui.end_row();
+                            widgets::property_label(ui, "Bounciness");
+                            ui.add(
+                                egui::DragValue::new(&mut c.restitution)
+                                    .speed(0.01)
+                                    .range(0.0..=1.0),
+                            );
+                            ui.end_row();
+                        });
+                    let note = match &owner_name {
+                        Some((o, _)) if *o == id => "Part of this object's rigid body.".to_string(),
+                        Some((_, name)) => format!("Moves with the rigid body of '{name}'."),
+                        None => "Static: no rigid body on this object or its parents.".to_string(),
+                    };
+                    ui.label(RichText::new(note).small().color(palette::TEXT_FAINT));
+                    ui.horizontal(|ui| {
+                        if e.mesh_renderer.is_some()
+                            && ui
+                                .small_button("Fit to mesh")
+                                .on_hover_text("Resize the shape to enclose the object's mesh")
+                                .clicked()
+                        {
+                            out.push(Action::FitCollider(id));
+                        }
+                        if ui.small_button("Remove collider").clicked() {
+                            remove = true;
+                        }
+                    });
+                    if remove {
+                        e.collider = None;
+                    }
+                }
+
                 ui.add_space(spacing::SM);
                 ui.horizontal(|ui| {
                     let can_mesh = e.mesh_renderer.is_none() && !meshes.is_empty();
                     let can_light = e.light.is_none();
                     let can_camera = e.camera.is_none();
-                    if can_mesh || can_light || can_camera {
+                    let can_body = e.rigid_body.is_none();
+                    let can_collider = e.collider.is_none();
+                    if can_mesh || can_light || can_camera || can_body || can_collider {
                         ui.menu_button("Add component ▾", |ui| {
                             if can_mesh && ui.button("Mesh renderer").clicked() {
                                 e.mesh_renderer = Some(MeshRenderer {
@@ -765,6 +931,14 @@ impl State {
                             }
                             if can_camera && ui.button("Camera").clicked() {
                                 e.camera = Some(aupus_core::Camera::default());
+                                ui.close();
+                            }
+                            if can_body && ui.button("Rigid body").clicked() {
+                                e.rigid_body = Some(RigidBody::default());
+                                ui.close();
+                            }
+                            if can_collider && ui.button("Collider").clicked() {
+                                out.push(Action::AddCollider(id));
                                 ui.close();
                             }
                         });

@@ -4,6 +4,7 @@ description = "The `aupus` command-line interface: project and asset operations 
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 publish.workspace = true
 authors.workspace = true
 

@@ -4,6 +4,7 @@ description = "Material Studio: the focused Aupus tool for creating and editing 
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 publish.workspace = true
 authors.workspace = true
 

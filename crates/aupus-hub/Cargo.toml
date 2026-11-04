@@ -4,6 +4,7 @@ description = "Aupus Hub: the launcher and project manager of the Aupus ecosyste
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 publish.workspace = true
 authors.workspace = true
 
