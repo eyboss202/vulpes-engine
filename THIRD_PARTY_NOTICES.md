@@ -1,0 +1,26 @@
+# Third-Party Notices
+
+Aupus Engine's own code is licensed under MIT OR Apache-2.0.
+
+## Bundled third-party content
+
+| Item | Source | Author | License | Used in |
+|---|---|---|---|---|
+| Contributor Covenant 3.0 (text of `CODE_OF_CONDUCT.md`, reporting section adapted) | https://www.contributor-covenant.org/version/3/0/ | Organization for Ethical Source | CC BY-SA 4.0 | `CODE_OF_CONDUCT.md` |
+| Inter 4.1 (Regular, SemiBold) | https://github.com/rsms/inter (release v4.1) | The Inter Project Authors | SIL OFL 1.1 (`crates/aupus-ui/assets/fonts/Inter-LICENSE.txt`) | `crates/aupus-ui/assets/fonts/Inter-*.ttf` — UI typeface |
+| JetBrains Mono 2.304 (Regular) | https://github.com/JetBrains/JetBrainsMono (release v2.304) | The JetBrains Mono Project Authors | SIL OFL 1.1 (`crates/aupus-ui/assets/fonts/JetBrainsMono-OFL.txt`) | `crates/aupus-ui/assets/fonts/JetBrainsMono-Regular.ttf` — monospace typeface |
+| Apache License 2.0 text | https://www.apache.org/licenses/LICENSE-2.0 | The Apache Software Foundation | — (license text) | `LICENSE-APACHE` |
+
+No other third-party fonts, icons, textures, meshes or assets are
+bundled. Every asset added to the repository must be listed here with its
+source, author and license (CC0, CC-BY, MIT, Apache-2.0 or SIL OFL only).
+
+## Rust dependencies
+
+Rust crate dependencies are not vendored; they are downloaded by Cargo
+and their licenses are checked by `cargo deny check` against the allow
+list in `deny.toml` (permissive licenses only). To list them:
+
+```sh
+cargo deny list
+```

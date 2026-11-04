@@ -1,0 +1,20 @@
+# Build output
+/target/
+
+# Aupus derived data inside projects (caches, thumbnails, locks)
+.aupus/
+
+# Editor and OS clutter
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Local environment files must never be committed
+.env
+.env.*
+
+# Rendering test output (reference images live in tests/reference/)
+/crates/*/test-output/

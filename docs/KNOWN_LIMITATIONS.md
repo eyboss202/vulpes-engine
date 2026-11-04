@@ -1,0 +1,88 @@
+# Known Limitations
+
+Aupus Engine is **pre-alpha**. This list is kept honest and current.
+
+## General
+
+- Not usable for making games yet. There is no scene editing, runtime,
+  scripting, physics, audio or game export.
+- Project and asset format **v0 is unstable**: files may change without
+  migration between versions until a v1 format is designed.
+
+## Platforms
+
+- Only Linux has been built and tested so far (locally, by the
+  implementer); the owner's manual verification is pending. Windows and
+  macOS are untested until the CI workflow runs on GitHub.
+
+## Project and assets
+
+- Asset kinds: **material**, **mesh** and **scene**. Scene components:
+  mesh renderer, light (directional, point, spot) and camera.
+- Meshes (ADR 0011): only glTF 2.0 (`.glb`, `.gltf`). All triangle
+  primitives are merged into one geometry with one material slot; glTF
+  materials, skins, morph targets and animations are ignored (validation
+  reports them). Meshes are loaded on the UI thread, so very large files
+  pause the window briefly. Editing a mesh's glTF file outside Aupus is
+  picked up by the preview, but not reported as an asset change.
+- Texture references are project-relative **paths**, not UUIDs: moving
+  or renaming an image file breaks the materials that use it (validation
+  reports it). Material-to-material references do not exist yet.
+- Deleted assets go to `.aupus/trash/` and must be restored by moving
+  them back by hand; there is no trash browser yet. Textures (plain
+  images) are not assets and cannot be renamed or deleted from the Editor.
+- Asset locks are **advisory**: programs that do not know about Aupus
+  (text editors, scripts) can still modify locked files.
+- Change detection rereads every asset file on each rescan; this is fine
+  for small projects but will need caching for large ones.
+- Texture formats: PNG and JPEG only.
+
+## Rendering and Material Studio
+
+- Environment lighting is a three-colour sky gradient (scenes) or a
+  neutral two-colour ambient (material previews), not image-based
+  lighting from HDR environment maps; reflections are therefore smooth
+  colour gradients. There is no post-processing (bloom, exposure). Material
+  previews (one object) have no shadows.
+- Previews show a built-in shape (sphere, cube, plane) or a project mesh,
+  centred and scaled to fit the view.
+- No node-based shader graph (planned, see ROADMAP).
+- Textures are sampled with linear filtering and repeat wrapping; glTF
+  texture transforms and per-texture samplers are not supported.
+- A `PreviewRenderer` renders one view per submitted command buffer (its
+  camera/light and object uniforms are shared); each viewport owns its
+  own renderer.
+- Scenes use their first directional light plus at most 8 point/spot
+  lights; only the directional light casts shadows. Its shadow map (2048², one
+  cascade) covers the whole scene, so shadows in large scenes are soft
+  and blocky; blended (transparent) objects do not cast shadows.
+- Read-only mode (material locked by another tool) disables editing;
+  use Save As to get an editable copy.
+
+## Aupus Editor
+
+- Scene editing: gizmos move and rotate along world axes and scale along
+  local axes, without snapping or numeric entry while dragging (use the
+  Inspector's fields for exact values); picking uses bounding boxes, so
+  clicks near an object's corners may select it; one scene is open at a
+  time; Run opens the saved scene in Aupus Player rather than playing it
+  inside the Editor.
+- Workspace panels can be moved and resized but not closed, and the
+  layout is not saved between sessions.
+- Changes made by other tools appear after up to ~2 seconds (polling),
+  and a material handed to Material Studio becomes editable in the
+  Editor again up to ~2 seconds after the Studio releases it (ADR 0010).
+- Log times are shown in UTC.
+- Aupus Player shows a scene and offers free-fly controls only: no game
+  logic, scripting, physics, audio or input mapping yet (scripting is a
+  Stage 3 decision). It uses an egui window (ADR 0013) and redraws
+  continuously while open.
+- Crash recovery saves unsaved edits every 30 seconds, so up to 30
+  seconds of work can be lost in a crash. Project settings hold only the
+  name and the default scene.
+
+## User interface
+
+- Dark theme only (Technical Studio). No light theme yet.
+- Bundled fonts (Inter, JetBrains Mono) cover Latin, Greek and Cyrillic;
+  emoji and CJK characters in names render as replacement boxes.

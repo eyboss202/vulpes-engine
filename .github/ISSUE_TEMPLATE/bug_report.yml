@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in Aupus does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Aupus is pre-alpha. Please check `docs/KNOWN_LIMITATIONS.md` first.
+        **Security problems:** do not file them here — see SECURITY.md.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Application
+      options: [Aupus Hub, Aupus Editor, Material Studio, aupus CLI, Libraries / other]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Aupus version or commit
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and GPU
+      placeholder: e.g. Ubuntu 24.04, Intel UHD 620
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: Remove any personal paths or data before pasting.
+      render: text

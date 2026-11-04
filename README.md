@@ -1,0 +1,142 @@
+# Aupus Engine
+
+> **Status: early development (pre-alpha).** Aupus is not ready for
+> making games. Formats, APIs and applications change without notice.
+
+Aupus Engine is an open-source, cross-platform 3D game-development
+ecosystem written in Rust:
+
+- **Aupus Hub** — launcher and project manager.
+- **Aupus Editor** — the integrated editor for whole projects.
+- **Material Studio** — a focused tool for PBR materials, launchable on
+  its own or from the Hub/Editor.
+- **`aupus` CLI** — the same project operations for scripts and
+  automation.
+
+All tools share one project model on disk. AI is never required.
+
+## What works today
+
+Stage 1 (ecosystem foundation) is implemented and awaiting verification:
+
+- Create, import and manage projects in the Hub or with the CLI.
+- Create and edit PBR materials (glTF 2.0 metallic-roughness) with a
+  live wgpu preview, textures, undo/redo and atomic saves — in Material
+  Studio or in the Editor's inspector.
+- Open a material from the Editor in Material Studio; saves appear in
+  the Editor automatically, and two tools never silently overwrite each
+  other (locks, conflict prompts).
+- Stage 2 (in progress): import glTF meshes, build scenes in the Editor
+  (hierarchy, gizmos, materials, lights, cameras), and run them in Aupus
+  Player to look around as a player would.
+
+There is no game logic, scripting, physics, audio or game export yet:
+the player shows a scene and lets you fly around it. See
+[`docs/STAGE_1_REPORT.md`](docs/STAGE_1_REPORT.md) and
+[`docs/STAGE_2_REPORT.md`](docs/STAGE_2_REPORT.md) for the evidence,
+[`docs/STATUS.md`](docs/STATUS.md) for the precise current state and
+[`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) for what is
+missing.
+
+## Platform status
+
+| Platform | Status |
+|---|---|
+| Linux | untested (manual verification pending) |
+| Windows | untested (CI workflow added, no run yet) |
+| macOS | untested (CI workflow added, no run yet) |
+
+Status labels follow the evidence: *verified* (manually tested by the
+maintainer), *builds and passes tests in CI*, or *untested*.
+
+## Building
+
+Prerequisites:
+
+- Rust stable via <https://rustup.rs>.
+- Linux GUI apps: X11/Wayland and Vulkan (or GL) runtime libraries. On
+  Debian/Ubuntu: `sudo apt install libxkbcommon-dev libwayland-dev
+  libvulkan1 mesa-vulkan-drivers`.
+
+```sh
+cargo build --workspace
+cargo test --workspace
+```
+
+## Running
+
+The `aupus` CLI (see [`docs/CLI.md`](docs/CLI.md)):
+
+```sh
+cargo run -p aupus-cli -- new "My Game"
+cargo run -p aupus-cli -- material new "Red Brick" --project "My Game"
+cargo run -p aupus-cli -- validate --project "My Game"
+```
+
+Aupus Hub (launcher and project manager):
+
+```sh
+cargo build --workspace
+./target/debug/aupus-hub
+```
+
+The Hub starts the other applications from the same folder as its own
+executable (`target/debug` when built from source).
+
+Aupus Editor (dockable workspace: assets, 3D viewport, inspector,
+problems, log; opens the selected material in Material Studio):
+
+```sh
+./target/debug/aupus-editor --project "My Game"
+```
+
+Aupus Player runs a saved scene full-window (the Editor's **Run ▶**, F5,
+starts it for the open scene):
+
+```sh
+./target/debug/aupus-player --project "My Game" --asset <scene-uuid>
+```
+
+Material Studio (PBR material editor with a live 3D preview) can also be
+started on its own — without arguments it shows a project picker:
+
+```sh
+./target/debug/aupus-material-studio
+./target/debug/aupus-material-studio --project "My Game"
+./target/debug/aupus-material-studio --project "My Game" --asset <material-uuid>
+```
+
+`aupus assets --project "My Game"` lists material ids.
+
+## Documentation
+
+- [Product vision](docs/PRODUCT_VISION.md) ·
+  [Roadmap](docs/ROADMAP.md) ·
+  [Architecture](docs/ARCHITECTURE.md) ·
+  [Decisions (ADRs)](docs/decisions/) ·
+  [Known limitations](docs/KNOWN_LIMITATIONS.md)
+- [Contributing](CONTRIBUTING.md) ·
+  [Code of conduct](CODE_OF_CONDUCT.md) ·
+  [Security](SECURITY.md) ·
+  [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+## Privacy
+
+Aupus applications collect **no telemetry**.
+
+## License
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without any additional terms
+or conditions.
+
+The code license does not grant any rights to the "Aupus" name or
+future logos.
