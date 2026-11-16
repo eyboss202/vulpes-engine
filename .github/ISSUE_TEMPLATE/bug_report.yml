@@ -1,17 +1,17 @@
 name: Bug report
-description: Something in Aupus does not work as documented.
+description: Something in Vulpes does not work as documented.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Aupus is pre-alpha. Please check `docs/KNOWN_LIMITATIONS.md` first.
+        Vulpes is pre-alpha. Please check `docs/KNOWN_LIMITATIONS.md` first.
         **Security problems:** do not file them here — see SECURITY.md.
   - type: dropdown
     id: app
     attributes:
       label: Application
-      options: [Aupus Hub, Aupus Editor, Material Studio, aupus CLI, Libraries / other]
+      options: [Vulpes Hub, Vulpes Editor, Material Studio, vulpes CLI, Libraries / other]
     validations:
       required: true
   - type: textarea
@@ -30,7 +30,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Aupus version or commit
+      label: Vulpes version or commit
     validations:
       required: true
   - type: input

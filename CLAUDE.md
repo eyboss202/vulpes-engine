@@ -1,7 +1,7 @@
-# Aupus Engine — Agent Working Rules
+# Vulpes Engine — Agent Working Rules
 
-Aupus Engine is a professional, open-source, cross-platform 3D
-game-development ecosystem: **Aupus Hub** (launcher) → **Aupus Editor**
+Vulpes Engine is a professional, open-source, cross-platform 3D
+game-development ecosystem: **Vulpes Hub** (launcher) → **Vulpes Editor**
 (full editor) or focused tools such as **Material Studio**, all sharing
 one project model.
 
@@ -58,8 +58,8 @@ files continuously:
 ## Fixed decisions (do not change without asking)
 
 - Rust stable, Cargo workspace; wgpu + WGSL; eframe/egui + egui_dock.
-- Separate binaries (`aupus-hub`, `aupus-editor`,
-  `aupus-material-studio`, `aupus` CLI) over shared library crates. All
+- Separate binaries (`vulpes-hub`, `vulpes-editor`,
+  `vulpes-material-studio`, `vulpes` CLI) over shared library crates. All
   operations are implemented once in shared crates; UI stays thin.
 - Shared data is the filesystem: UUID-identified text assets, atomic
   saves, advisory locks, file watching. Format v0 is unstable.

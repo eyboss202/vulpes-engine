@@ -464,168 +464,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "aupus-app"
-version = "0.1.0"
-dependencies = [
- "aupus-core",
- "clap",
- "serde",
- "tempfile",
- "thiserror 2.0.21",
- "toml",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "uuid",
-]
-
-[[package]]
-name = "aupus-cli"
-version = "0.1.0"
-dependencies = [
- "aupus-core",
- "clap",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "aupus-core"
-version = "0.1.0"
-dependencies = [
- "base64",
- "glam 0.34.2",
- "gltf",
- "image",
- "notify",
- "serde",
- "sysinfo",
- "tempfile",
- "thiserror 2.0.21",
- "toml",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "aupus-editor"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aupus-app",
- "aupus-core",
- "aupus-render",
- "aupus-ui",
- "base64",
- "clap",
- "eframe",
- "egui",
- "egui_dock",
- "egui_kittest",
- "glam 0.34.2",
- "image",
- "rfd",
- "tempfile",
- "tracing",
-]
-
-[[package]]
-name = "aupus-hub"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aupus-app",
- "aupus-core",
- "aupus-ui",
- "clap",
- "eframe",
- "egui",
- "egui_kittest",
- "rfd",
- "tempfile",
- "tracing",
-]
-
-[[package]]
-name = "aupus-material-studio"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aupus-app",
- "aupus-core",
- "aupus-render",
- "aupus-ui",
- "clap",
- "eframe",
- "egui",
- "egui_kittest",
- "image",
- "rfd",
- "tempfile",
- "tracing",
-]
-
-[[package]]
-name = "aupus-physics"
-version = "0.1.0"
-dependencies = [
- "aupus-core",
- "glam 0.34.2",
- "rapier3d",
- "tempfile",
- "tracing",
-]
-
-[[package]]
-name = "aupus-player"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aupus-app",
- "aupus-core",
- "aupus-physics",
- "aupus-render",
- "aupus-ui",
- "clap",
- "eframe",
- "egui",
- "egui_kittest",
- "glam 0.34.2",
- "tempfile",
- "tracing",
-]
-
-[[package]]
-name = "aupus-render"
-version = "0.1.0"
-dependencies = [
- "aupus-core",
- "base64",
- "bytemuck",
- "glam 0.34.2",
- "image",
- "pollster 1.0.1",
- "tempfile",
- "tracing",
- "wgpu",
-]
-
-[[package]]
-name = "aupus-ui"
-version = "0.1.0"
-dependencies = [
- "aupus-core",
- "aupus-render",
- "eframe",
- "egui",
- "glam 0.34.2",
- "pollster 1.0.1",
- "rfd",
- "tracing",
-]
-
-[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4054,6 +3892,168 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "vulpes-app"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "uuid",
+ "vulpes-core",
+]
+
+[[package]]
+name = "vulpes-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "vulpes-core",
+]
+
+[[package]]
+name = "vulpes-core"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "glam 0.34.2",
+ "gltf",
+ "image",
+ "notify",
+ "serde",
+ "sysinfo",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "vulpes-editor"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64",
+ "clap",
+ "eframe",
+ "egui",
+ "egui_dock",
+ "egui_kittest",
+ "glam 0.34.2",
+ "image",
+ "rfd",
+ "tempfile",
+ "tracing",
+ "vulpes-app",
+ "vulpes-core",
+ "vulpes-render",
+ "vulpes-ui",
+]
+
+[[package]]
+name = "vulpes-hub"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "rfd",
+ "tempfile",
+ "tracing",
+ "vulpes-app",
+ "vulpes-core",
+ "vulpes-ui",
+]
+
+[[package]]
+name = "vulpes-material-studio"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "image",
+ "rfd",
+ "tempfile",
+ "tracing",
+ "vulpes-app",
+ "vulpes-core",
+ "vulpes-render",
+ "vulpes-ui",
+]
+
+[[package]]
+name = "vulpes-physics"
+version = "0.1.0"
+dependencies = [
+ "glam 0.34.2",
+ "rapier3d",
+ "tempfile",
+ "tracing",
+ "vulpes-core",
+]
+
+[[package]]
+name = "vulpes-player"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "glam 0.34.2",
+ "tempfile",
+ "tracing",
+ "vulpes-app",
+ "vulpes-core",
+ "vulpes-physics",
+ "vulpes-render",
+ "vulpes-ui",
+]
+
+[[package]]
+name = "vulpes-render"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "bytemuck",
+ "glam 0.34.2",
+ "image",
+ "pollster 1.0.1",
+ "tempfile",
+ "tracing",
+ "vulpes-core",
+ "wgpu",
+]
+
+[[package]]
+name = "vulpes-ui"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "egui",
+ "glam 0.34.2",
+ "pollster 1.0.1",
+ "rfd",
+ "tracing",
+ "vulpes-core",
+ "vulpes-render",
+]
 
 [[package]]
 name = "walkdir"

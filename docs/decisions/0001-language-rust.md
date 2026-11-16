@@ -4,7 +4,7 @@ Status: Accepted (fixed by the owner, master prompt §0.2)
 
 ## Context
 
-Aupus is a long-term, cross-platform 3D engine developed by a solo owner
+Vulpes is a long-term, cross-platform 3D engine developed by a solo owner
 with an AI implementation agent. The toolchain must be reproducible on
 Linux, Windows and macOS with minimal setup friction, and must make
 cross-platform CI cheap.
@@ -27,8 +27,8 @@ cross-platform CI cheap.
   CMake and dependency management create heavy friction for agent-driven
   development and cross-platform builds; Qt adds LGPL obligations.
 - **Building on an existing engine (Bevy, Godot, …).** Faster early
-  results, but subordinates Aupus's architecture, data model and release
-  cadence to another project. Aupus is its own engine on low-level
+  results, but subordinates Vulpes's architecture, data model and release
+  cadence to another project. Vulpes is its own engine on low-level
   libraries; focused libraries (physics, audio) may be adopted later via
   ADRs.
 - **Web-based UI (Tauri/Electron).** Good UI tooling, but splits the stack

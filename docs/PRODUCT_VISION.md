@@ -1,14 +1,14 @@
-# Aupus Engine — Product Vision (PRD summary)
+# Vulpes Engine — Product Vision (PRD summary)
 
 This is a concise summary of `docs/MASTER_PROMPT.md`, which remains the
 source of truth.
 
 ## Identity
 
-Aupus Engine is a professional, open-source, cross-platform 3D
+Vulpes Engine is a professional, open-source, cross-platform 3D
 game-development ecosystem. Its central experience:
 
-**Aupus Hub → Aupus Editor for complete project development, or
+**Vulpes Hub → Vulpes Editor for complete project development, or
 independent focused applications (starting with Material Studio) for
 specific tasks.**
 
@@ -28,10 +28,10 @@ specific tasks.**
 
 | Application | Role |
 |---|---|
-| Aupus Hub | Discover, create, import and open projects; launch the Editor and focused tools; settings and diagnostics. Not a second editor. |
-| Aupus Editor | Integrated workspace for whole projects (Stage 1: asset browser, inspector, viewport, log). Launches focused tools for the selected asset. |
+| Vulpes Hub | Discover, create, import and open projects; launch the Editor and focused tools; settings and diagnostics. Not a second editor. |
+| Vulpes Editor | Integrated workspace for whole projects (Stage 1: asset browser, inspector, viewport, log). Launches focused tools for the selected asset. |
 | Material Studio | Focused tool for glTF 2.0 metallic-roughness materials with a real wgpu preview. Opens standalone or from the Hub/Editor. |
-| `aupus` CLI | Create, inspect, list and validate projects; machine-readable output. |
+| `vulpes` CLI | Create, inspect, list and validate projects; machine-readable output. |
 
 ## Key user journeys (acceptance scenarios, master prompt §15)
 

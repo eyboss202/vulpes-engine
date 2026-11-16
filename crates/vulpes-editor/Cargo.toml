@@ -1,0 +1,36 @@
+[package]
+name = "vulpes-editor"
+description = "Vulpes Editor: the integrated editor for whole Vulpes projects."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "vulpes-editor"
+path = "src/main.rs"
+
+[dependencies]
+vulpes-core.workspace = true
+vulpes-app.workspace = true
+vulpes-ui.workspace = true
+vulpes-render.workspace = true
+eframe.workspace = true
+egui.workspace = true
+egui_dock.workspace = true
+glam.workspace = true
+rfd.workspace = true
+clap.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+egui_kittest.workspace = true
+image.workspace = true
+base64.workspace = true
+
+[lints]
+workspace = true

@@ -9,12 +9,12 @@ integrated workflows. Increments 9–16 cover every item:
 
 | Stage 2 item | What exists | Evidence |
 |---|---|---|
-| Scene/world editing | Scene assets (ADR 0012); Editor Hierarchy with drag-to-reparent, add/duplicate/delete; scene view with orbit/pan/zoom, Frame, click-to-select and outline; move/rotate/scale gizmos (W/E/R) | `aupus-core::scene` tests (hierarchy, reparent keeping world transform, cycles); Editor model tests (`scene_editing_lifecycle`, locks, reload); gizmo math tests; screenshots `editor-scene.png`; MANUAL_TESTS S1–S14, G1–G6 |
+| Scene/world editing | Scene assets (ADR 0012); Editor Hierarchy with drag-to-reparent, add/duplicate/delete; scene view with orbit/pan/zoom, Frame, click-to-select and outline; move/rotate/scale gizmos (W/E/R) | `vulpes-core::scene` tests (hierarchy, reparent keeping world transform, cycles); Editor model tests (`scene_editing_lifecycle`, locks, reload); gizmo math tests; screenshots `editor-scene.png`; MANUAL_TESTS S1–S14, G1–G6 |
 | Object/component workflows | Entities with transform plus mesh renderer, directional light and camera components; entity inspector with add/remove component | Scene and validation tests; CLI `scene show`; MANUAL_TESTS S4–S8, P1 |
 | Asset browser and import pipeline | glTF 2.0 import (.glb/.gltf with buffers, ADR 0011); primitives generated as mesh assets; scenes/materials/meshes in Assets; rename, delete to trash, references; CLI equivalents | `mesh` and `ops` tests (import, bad files rejected, rename/delete/refs); CLI e2e tests; MANUAL_TESTS M1–M7, AM1–AM8 |
 | Material assignment and preview | Material picker per object, drag a material onto an object, "Edit" jumps to the material; unsaved material edits shown live in the scene; previews on project meshes | `SceneRenderer` tests (two materials, unsaved override); Editor `assign_material` test; MANUAL_TESTS S5, AM6, M4–M5 |
-| Play/test workflow | `aupus-player` process (ADR 0013): Run ▶ (F5) saves and launches it; starts at the first camera; free-fly controls; reloads on save | Player model tests and screenshot; Editor `run_scene` test with a fake launcher; MANUAL_TESTS P1–P7 |
-| Project settings | Project panel: rename, default scene (opened automatically), folder, id, format; `aupus info` shows it | Core and Editor tests; MANUAL_TESTS R1–R2 |
+| Play/test workflow | `vulpes-player` process (ADR 0013): Run ▶ (F5) saves and launches it; starts at the first camera; free-fly controls; reloads on save | Player model tests and screenshot; Editor `run_scene` test with a fake launcher; MANUAL_TESTS P1–P7 |
+| Project settings | Project panel: rename, default scene (opened automatically), folder, id, format; `vulpes info` shows it | Core and Editor tests; MANUAL_TESTS R1–R2 |
 | Undo/redo and save/recovery improvements | Generic `AssetDocument<T>` gives scenes the same undo, locks, reload/conflict handling as materials; one undo step per drag; crash recovery of unsaved edits every 30 s in Editor and Material Studio | `document` tests (`scene_documents_share_the_same_machinery`, `unsaved_edits_survive_a_crash`); Studio and Editor recovery tests; MANUAL_TESTS R3–R5 |
 
 ## Numbers

@@ -1,9 +1,9 @@
-# Aupus Engine --- Master Project Prompt
+# Vulpes Engine --- Master Project Prompt
 
 ## Role and Mission
 
 You are the lead product designer, software architect, technical
-director, and implementation agent responsible for creating **Aupus
+director, and implementation agent responsible for creating **Vulpes
 Engine**, a professional, cross-platform 3D game-development ecosystem.
 
 Your task is to turn the product vision and requirements in this
@@ -51,7 +51,7 @@ blocking or has major long-term consequences.
 ## 0.1 Owner and working environment
 
 -   **Owner:** a solo developer (computer science student) building
-    Aupus with Claude Code as the primary implementation agent. There is
+    Vulpes with Claude Code as the primary implementation agent. There is
     no team, no deadline, and no budget for paid services or paid
     dependencies.
 -   **Primary development machine:** Linux. This is the only platform
@@ -65,7 +65,7 @@ blocking or has major long-term consequences.
 -   **Hardware:** do not assume a specific GPU. Rendering must work on
     integrated GPUs, and automated tests must not require a physical GPU
     (see §0.7).
--   **Open source:** Aupus is developed in the open as a **public GitHub
+-   **Open source:** Vulpes is developed in the open as a **public GitHub
     repository** from the first commit. Everything committed is public
     and permanent (see §0.10).
 
@@ -102,8 +102,8 @@ commit `Cargo.lock`. Verify each crate is maintained before adopting it.
     heavy friction for agent-driven development; Qt adds LGPL
     obligations.
 -   *Building on top of an existing engine (Bevy, Godot, etc.):* would
-    accelerate early results but subordinates Aupus's architecture,
-    data model, and release cadence to another engine. Aupus is its own
+    accelerate early results but subordinates Vulpes's architecture,
+    data model, and release cadence to another engine. Vulpes is its own
     engine, built on low-level libraries. Individual focused libraries
     (physics, audio, etc.) may be adopted later through ADRs.
 -   *Web-based UI (Tauri/Electron):* good UI tooling, but splits the
@@ -113,10 +113,10 @@ commit `Cargo.lock`. Verify each crate is maintained before adopting it.
 ## 0.3 Process and data architecture (decided)
 
 -   **Separate executables, shared libraries.** Each application is its
-    own binary: `aupus-hub`, `aupus-editor`, `aupus-material-studio`,
-    and the `aupus` CLI. All of them depend on shared library crates
-    (for example `aupus-core` for the project/asset model and
-    operations, `aupus-render` for rendering, `aupus-ui` for the shared
+    own binary: `vulpes-hub`, `vulpes-editor`, `vulpes-material-studio`,
+    and the `vulpes` CLI. All of them depend on shared library crates
+    (for example `vulpes-core` for the project/asset model and
+    operations, `vulpes-render` for rendering, `vulpes-ui` for the shared
     Technical Studio theme and widgets). Exact crate names and
     boundaries are an ADR-level decision for you.
 -   **One implementation of each operation.** Creating a project,
@@ -135,7 +135,7 @@ commit `Cargo.lock`. Verify each crate is maintained before adopting it.
     changes to an asset that changed on disk, it must show a conflict
     prompt, never silently overwrite or discard.
 -   **Locking.** When a tool opens an asset for editing, it writes an
-    advisory lock (for example under `.aupus/locks/`) containing the
+    advisory lock (for example under `.vulpes/locks/`) containing the
     process ID and application name. Another tool opening the same asset
     shows a clear warning and offers read-only mode. Stale locks (dead
     process) are detected and cleaned up safely.
@@ -154,7 +154,7 @@ commit `Cargo.lock`. Verify each crate is maintained before adopting it.
     References between assets use UUIDs, not paths, so renaming or
     moving a file does not break references.
 -   Derived data (caches, thumbnails, compiled shaders, locks) lives in
-    `.aupus/` inside the project and is excluded from version control.
+    `.vulpes/` inside the project and is excluded from version control.
 -   Hub data (known projects, recent work, settings) lives in the OS
     config directory. Removing a project from the Hub list only edits
     this data and never touches project files.
@@ -223,7 +223,7 @@ only in `ROADMAP.md`.
         `STATUS.md`.
     4.  Continue from the first unticked step.
 -   **Git:** the owner is the only person who commits (§0.11). Keep
-    `target/` and project `.aupus/` caches out of version control via
+    `target/` and project `.vulpes/` caches out of version control via
     `.gitignore`. The GitHub workflow is defined in §0.10.
 -   Prefer finishing one increment per session over starting several.
 
@@ -263,16 +263,16 @@ only in `ROADMAP.md`.
     community files (§0.10).
 2.  Core crate: project manifest, asset UUIDs, material model,
     validation, atomic save, locks, change detection — fully tested.
-3.  Minimal `aupus` CLI on top of the core crate: create a project,
+3.  Minimal `vulpes` CLI on top of the core crate: create a project,
     show project info, list assets, validate. (This proves the shared
     operations early and gives you a scriptable way to test.)
 4.  Shared UI crate: Technical Studio theme (colors, typography,
     spacing, common widgets, error/empty/confirm dialogs).
-5.  Aupus Hub: project list, create/import/open, remove-from-list
+5.  Vulpes Hub: project list, create/import/open, remove-from-list
     (non-destructive), launch Editor and Material Studio, settings, log
     location.
 6.  Render crate + Material Studio (per §0.5).
-7.  Aupus Editor: dockable workspace with asset browser, inspector, a
+7.  Vulpes Editor: dockable workspace with asset browser, inspector, a
     3D viewport showing the selected material on a preview object, log
     panel; launch Material Studio for the selected material; file
     watching and conflict handling.
@@ -309,7 +309,7 @@ continue without asking.
 
 ### License
 
--   Aupus is dual-licensed **MIT OR Apache-2.0**, the standard
+-   Vulpes is dual-licensed **MIT OR Apache-2.0**, the standard
     convention in the Rust ecosystem (also used by wgpu, egui, and
     Bevy). Add `LICENSE-MIT` and `LICENSE-APACHE` at the repository root
     with the owner's name as copyright holder, set
@@ -318,7 +318,7 @@ continue without asking.
 -   State in `README.md` and `CONTRIBUTING.md` that contributions are
     accepted under the same dual license (inbound = outbound), using the
     standard Apache-2.0 contribution wording.
--   The code license does not grant rights to the "Aupus" name or future
+-   The code license does not grant rights to the "Vulpes" name or future
     logos; note this in the README.
 
 ### Content that may be committed
@@ -362,13 +362,13 @@ owner exactly what is ready.
 
 Create these early (Stage 1, increment 1) and keep them accurate:
 
--   `README.md` — must say clearly that Aupus is in **early development
+-   `README.md` — must say clearly that Vulpes is in **early development
     (pre-alpha)**, not ready for making games, and show the honest
     platform status (§0.7).
 -   `CONTRIBUTING.md` — how to build, test, the commit/branch
     conventions, the contribution license, and that features must be
     real (no placeholder UI). (Outside contributors commit in their own
-    forks; only the owner commits to and merges into the Aupus
+    forks; only the owner commits to and merges into the Vulpes
     repository.)
 -   `CODE_OF_CONDUCT.md` — Contributor Covenant (current version), with
     the owner's chosen contact method. Ask the owner for the contact
@@ -398,7 +398,7 @@ Create these early (Stage 1, increment 1) and keep them accurate:
     their git `user.email` is the address they want public (for example
     their GitHub `noreply` address). Never change git configuration
     yourself.
--   Aupus applications collect **no telemetry**. Any future telemetry
+-   Vulpes applications collect **no telemetry**. Any future telemetry
     requires an ADR, the owner's approval, and must be opt-in.
 
 ## 0.11 Commits are made by the owner only (mandatory)
@@ -441,18 +441,18 @@ or in tool output.
 
 ## 1.1 Name
 
--   **Development codename:** Aupus Engine
+-   **Development codename:** Vulpes Engine
 -   **Product category:** Professional open-source 3D Game Engine
--   **Primary ecosystem entry point:** Aupus Hub
--   **Main full-featured editor:** Aupus Editor
+-   **Primary ecosystem entry point:** Vulpes Hub
+-   **Main full-featured editor:** Vulpes Editor
 
-Use "Aupus" consistently in product-facing names and interfaces. Do not
+Use "Vulpes" consistently in product-facing names and interfaces. Do not
 rename the project, invent a different brand, or make AI part of the
 product name.
 
 ## 1.2 Product vision
 
-Aupus Engine is intended to become a modern, professional,
+Vulpes Engine is intended to become a modern, professional,
 cross-platform 3D game-development ecosystem. It should provide creators
 and teams with control, performance, advanced graphics capabilities,
 extensibility, and flexible workflows.
@@ -494,16 +494,16 @@ optimization, team expertise, and target hardware.
 
 ------------------------------------------------------------------------
 
-# 2. Aupus Ecosystem and Application Model
+# 2. Vulpes Ecosystem and Application Model
 
 ## 2.1 The central concept
 
-Aupus is not just one editor window. It is an ecosystem of applications
-managed through **Aupus Hub**.
+Vulpes is not just one editor window. It is an ecosystem of applications
+managed through **Vulpes Hub**.
 
 The user must be able to choose between:
 
--   Opening a complete game project in **Aupus Editor**, the
+-   Opening a complete game project in **Vulpes Editor**, the
     full-featured integrated editor.
 -   Opening a focused independent application, such as **Material
     Studio**, to work on a material without launching the complete
@@ -515,22 +515,22 @@ independent entry points into a shared ecosystem. They should share
 project data, asset references, compatible file formats, design
 language, and common services.
 
-## 2.2 Aupus Hub
+## 2.2 Vulpes Hub
 
-Aupus Hub is the central launcher and workspace manager. It is the first
-application a user can open to access the Aupus ecosystem.
+Vulpes Hub is the central launcher and workspace manager. It is the first
+application a user can open to access the Vulpes ecosystem.
 
 Its responsibilities should include:
 
 -   Discovering, listing, opening, creating, importing, and managing
-    Aupus projects.
+    Vulpes projects.
 -   Showing recent projects and recent work where practical.
--   Launching Aupus Editor for a complete project workflow.
+-   Launching Vulpes Editor for a complete project workflow.
 -   Launching focused tools such as Material Studio without requiring
     the full editor.
 -   Allowing a focused tool to open a project, a specific asset, or a
     recent document.
--   Managing installed Aupus applications and available versions, if
+-   Managing installed Vulpes applications and available versions, if
     version management is implemented.
 -   Providing application settings, project locations, user preferences,
     and relevant diagnostics.
@@ -558,7 +558,7 @@ real content yet is omitted, not shown empty or disabled.
 
 Potential project actions:
 
--   Open in Aupus Editor
+-   Open in Vulpes Editor
 -   Open with a selected focused tool
 -   Reveal project location
 -   Rename or remove a project from the Hub list
@@ -568,13 +568,13 @@ Potential project actions:
 Do not equate "remove from Hub" with deleting project files. Destructive
 file operations must be explicit and confirmed.
 
-## 2.3 Aupus Editor --- the complete editor
+## 2.3 Vulpes Editor --- the complete editor
 
-Aupus Editor is the primary integrated development environment for full
+Vulpes Editor is the primary integrated development environment for full
 game projects.
 
 When a user opens a project using the normal **Open Project** action in
-Aupus Hub, launch Aupus Editor.
+Vulpes Hub, launch Vulpes Editor.
 
 The Editor should aim to bring the ecosystem's major workflows together
 in one integrated environment, including as the product matures:
@@ -601,13 +601,13 @@ for disconnected external applications.
 ### Launch focused tools from inside the Editor
 
 A user must also be able to open focused applications directly from
-Aupus Editor. For example:
+Vulpes Editor. For example:
 
 -   Open Material Studio while working on a project.
 -   Open Animation Studio for a selected animation.
 -   Open Asset Studio for a selected asset.
 
-The user should not have to return to Aupus Hub to launch these tools.
+The user should not have to return to Vulpes Hub to launch these tools.
 
 Where useful, the Editor should pass the active project and selected
 asset/document to the focused application. The focused tool should know
@@ -616,7 +616,7 @@ same file again.
 
 ## 2.4 Independent focused applications
 
-Treat these as potential first-party applications in the Aupus
+Treat these as potential first-party applications in the Vulpes
 ecosystem. Prioritize a working Material Studio workflow first, then
 expand according to the roadmap and available resources.
 
@@ -627,8 +627,8 @@ materials and shaders.
 
 Conceptual capabilities:
 
--   Open independently from Aupus Hub.
--   Open from Aupus Editor.
+-   Open independently from Vulpes Hub.
+-   Open from Vulpes Editor.
 -   Open a material from a project or create a new one.
 -   Preview materials on useful 3D preview objects and, where practical,
     imported meshes.
@@ -638,7 +638,7 @@ Conceptual capabilities:
     implemented.
 -   Preview changes interactively.
 -   Save changes in the project's supported asset format.
--   Make saved materials available to Aupus Editor without manual
+-   Make saved materials available to Vulpes Editor without manual
     export/import.
 -   Show clear errors for missing textures, unsupported features, or
     incompatible assets.
@@ -670,8 +670,8 @@ identity and common project understanding.
 Important expected behaviors:
 
 -   A material saved in Material Studio becomes available in the project
-    when opened in Aupus Editor.
--   A material opened from Aupus Editor should open in Material Studio
+    when opened in Vulpes Editor.
+-   A material opened from Vulpes Editor should open in Material Studio
     as the same project asset, not as an unrelated copy.
 -   The same project should not silently fork into conflicting versions
     when opened by different tools.
@@ -725,7 +725,7 @@ Avoid:
 -   Tiny low-contrast text.
 -   Excessive gradients, glow, and ornamental animation.
 
-The design should be recognizable as one Aupus ecosystem while allowing
+The design should be recognizable as one Vulpes ecosystem while allowing
 each tool to have a clear purpose.
 
 ## 3.2 UX requirements
@@ -748,7 +748,7 @@ each tool to have a clear purpose.
 
 # 4. Graphics Philosophy and Rendering Ambition
 
-Aupus should be **adaptable**, not locked into one visual style or one
+Vulpes should be **adaptable**, not locked into one visual style or one
 quality target.
 
 The engine should aim to support:
@@ -841,8 +841,8 @@ CLI and automation should not be afterthoughts.
 Where possible, the same meaningful operations should be accessible
 through:
 
--   Aupus Editor GUI.
--   Aupus CLI.
+-   Vulpes Editor GUI.
+-   Vulpes CLI.
 -   Supported automation/API interfaces.
 -   Optional external agents.
 
@@ -850,7 +850,7 @@ Avoid implementing unrelated logic separately for each interface. Prefer
 shared underlying operations and validation so that an action behaves
 consistently regardless of how it is invoked.
 
-## 6.2 Aupus CLI
+## 6.2 Vulpes CLI
 
 The CLI should eventually support common project and production tasks,
 such as:
@@ -874,11 +874,11 @@ appropriate, and stable command behavior.
 
 ## 6.3 Optional AI-agent integration
 
-AI must remain optional. Aupus must function without an AI service, API
+AI must remain optional. Vulpes must function without an AI service, API
 key, model, or agent.
 
 The ecosystem should be designed so that external coding agents and
-automation clients can use supported Aupus operations through documented
+automation clients can use supported Vulpes operations through documented
 interfaces. Examples of possible external agents include Codex CLI and
 Claude Code; these are examples, not mandatory dependencies or
 endorsements.
@@ -918,7 +918,7 @@ Safety and user control are mandatory:
 
 # 7. Project and Asset Management
 
-Projects are the shared unit of work across the Aupus ecosystem.
+Projects are the shared unit of work across the Vulpes ecosystem.
 
 Establish a coherent project concept that can be recognized by the Hub,
 Editor, and focused tools.
@@ -1026,30 +1026,30 @@ Do not overwrite or delete existing work without explicit authorization.
 
 Prioritize a real, coherent first experience:
 
--   Aupus branding and Technical Studio visual direction.
--   Aupus Hub as a working application.
+-   Vulpes branding and Technical Studio visual direction.
+-   Vulpes Hub as a working application.
 -   Project listing and project creation/opening at the level supported
     by the initial foundation.
--   Aupus Editor as the complete-editor entry point, with a coherent
+-   Vulpes Editor as the complete-editor entry point, with a coherent
     initial workspace.
 -   A clearly defined way to launch a focused application independently.
 -   Material Studio as the first focused-tool workflow, if feasible
     within the initial scope.
 -   Shared project/asset identity sufficient to demonstrate the Hub →
-    Material Studio → Aupus Editor workflow.
+    Material Studio → Vulpes Editor workflow.
 -   Basic settings, logs, and error handling.
 -   Build/run instructions and tests.
 
 The first milestone should demonstrate this complete user journey:
 
-**Aupus Hub → open a project in Aupus Editor → launch Material Studio
-from the Editor → edit and save a material → return to Aupus Editor and
+**Vulpes Hub → open a project in Vulpes Editor → launch Material Studio
+from the Editor → edit and save a material → return to Vulpes Editor and
 see the saved material in the same project.**
 
 Also demonstrate the independent route:
 
-**Aupus Hub → launch Material Studio directly → choose/open a project or
-material → edit and save it without launching Aupus Editor.**
+**Vulpes Hub → launch Material Studio directly → choose/open a project or
+material → edit and save it without launching Vulpes Editor.**
 
 If a fully functional material renderer or shader graph is beyond the
 initial milestone, implement a smaller honest material workflow and
@@ -1083,7 +1083,7 @@ Stage 1 is complete only when all of the following are true:
 -   [ ] Opening the same material in two tools shows a lock warning.
 -   [ ] Corrupt/missing project files and missing textures produce
     actionable error messages, not crashes.
--   [ ] The `aupus` CLI can create a project, show its info, list its
+-   [ ] The `vulpes` CLI can create a project, show its info, list its
     assets, and validate it, with `--json` output and non-zero exit
     codes on failure.
 -   [ ] Integration tests cover the Scenario C/D journey at the data
@@ -1134,7 +1134,7 @@ Add plugin and extension capabilities as the platform matures.
 
 Expand:
 
--   Aupus CLI.
+-   Vulpes CLI.
 -   Stable automation/API interfaces.
 -   Optional MCP or agent integration.
 -   Automated testing and diagnostics.
@@ -1163,7 +1163,7 @@ Follow this process throughout the project:
     and the actual requirements.
 6.  **Document major choices:** record why a technology or architectural
     approach was selected and what alternatives were considered.
-7.  **Keep the product vision intact:** do not turn Aupus into an
+7.  **Keep the product vision intact:** do not turn Vulpes into an
     AI-first product, a single monolithic editor, or a collection of
     unrelated standalone tools.
 8.  **Test what you build:** run relevant builds, tests, linters, and
@@ -1269,11 +1269,11 @@ Unless explicitly approved, do not:
 -   Build every proposed Studio application before the core ecosystem
     works.
 -   Create nonfunctional placeholder buttons and call them features.
--   Treat Material Studio as a separate asset universe from Aupus
+-   Treat Material Studio as a separate asset universe from Vulpes
     Editor.
--   Force users to open Aupus Editor for focused material work.
--   Force users to return to Aupus Hub to launch a focused tool from
-    Aupus Editor.
+-   Force users to open Vulpes Editor for focused material work.
+-   Force users to return to Vulpes Hub to launch a focused tool from
+    Vulpes Editor.
 -   Delete or modify user projects without confirmation.
 -   Make irreversible architecture decisions without documenting the
     rationale.
@@ -1289,29 +1289,29 @@ Use these scenarios to guide design and testing.
 
 ### Scenario A --- Full project workflow
 
-A user opens Aupus Hub, selects a project, chooses **Open Project**, and
-enters Aupus Editor. The Editor provides the integrated environment for
+A user opens Vulpes Hub, selects a project, chooses **Open Project**, and
+enters Vulpes Editor. The Editor provides the integrated environment for
 working on the game.
 
 ### Scenario B --- Independent material workflow
 
-A user opens Aupus Hub, selects Material Studio, chooses a project or
-material, and edits it without launching Aupus Editor.
+A user opens Vulpes Hub, selects Material Studio, chooses a project or
+material, and edits it without launching Vulpes Editor.
 
 ### Scenario C --- Focused tool launched from the Editor
 
-A user is working in Aupus Editor, selects a material, and opens it in
+A user is working in Vulpes Editor, selects a material, and opens it in
 Material Studio directly. They do not need to return to the Hub.
 
 ### Scenario D --- Shared material data
 
 A user saves a material in Material Studio. When the same project is
-open in Aupus Editor, the saved material is available as the same
+open in Vulpes Editor, the saved material is available as the same
 project asset, with no manual export/import step.
 
 ### Scenario E --- Optional automation
 
-A user who wants a GUI-only workflow can use Aupus without configuring
+A user who wants a GUI-only workflow can use Vulpes without configuring
 AI, an external agent, or an API key. A different user can use supported
 CLI/API automation without changing the fundamental project model.
 
@@ -1325,13 +1325,13 @@ one fixed quality preset.
 
 # 16. Final Instruction
 
-Build **Aupus Engine** as a professional, coherent, extensible 3D
+Build **Vulpes Engine** as a professional, coherent, extensible 3D
 game-development ecosystem whose central experience is:
 
-**Aupus Hub → Aupus Editor for complete project development, or
+**Vulpes Hub → Vulpes Editor for complete project development, or
 independent focused applications for specific tasks.**
 
-Focused applications must also be launchable from inside Aupus Editor.
+Focused applications must also be launchable from inside Vulpes Editor.
 All applications should share the same ecosystem and project data.
 
 The most important early proof of the product is not a huge list of

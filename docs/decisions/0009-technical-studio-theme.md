@@ -15,12 +15,12 @@ License is outside the asset policy (CC0/CC-BY/MIT/Apache/OFL), so
 
 ## Decision
 
-- `aupus-ui::theme` defines the palette, spacing scale, text styles and an
+- `vulpes-ui::theme` defines the palette, spacing scale, text styles and an
   `egui::Style`; `theme::install(ctx, ui_scale)` is called by every app.
-- egui/eframe are built **without** `default_fonts`. Aupus bundles:
+- egui/eframe are built **without** `default_fonts`. Vulpes bundles:
   - **Inter** 4.1 Regular and SemiBold (UI text, headings), SIL OFL 1.1.
   - **JetBrains Mono** 2.304 Regular (ids, paths, logs), SIL OFL 1.1.
-  License texts live next to the files in `crates/aupus-ui/assets/fonts/`
+  License texts live next to the files in `crates/vulpes-ui/assets/fonts/`
   and are listed in `THIRD_PARTY_NOTICES.md`.
 - Palette contrast is unit-tested against WCAG 2.x: primary text ≥ 7:1,
   secondary and status colors ≥ 4.5:1 on panel surfaces, white on accent
@@ -30,7 +30,7 @@ License is outside the asset policy (CC0/CC-BY/MIT/Apache/OFL), so
   later via a new ADR.
 - Shared widgets (section headers, badges, primary/danger buttons, empty
   states, banners, confirm dialogs, notifications) live in
-  `aupus-ui::widgets`.
+  `vulpes-ui::widgets`.
 
 ## Alternatives considered
 

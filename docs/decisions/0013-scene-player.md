@@ -1,10 +1,10 @@
-# ADR 0013 — Running scenes in a separate `aupus-player` process; camera component
+# ADR 0013 — Running scenes in a separate `vulpes-player` process; camera component
 
 Status: Accepted
 
 ## Context
 
-Stage 2 asks for a play/test workflow. Aupus has no game logic or
+Stage 2 asks for a play/test workflow. Vulpes has no game logic or
 scripting yet (the scripting language is a Stage 3 decision reserved for
 the owner), so "playing" a scene today means seeing it as a player would:
 full window, no editor overlays, from a chosen viewpoint, moving around
@@ -13,8 +13,8 @@ have later.
 
 ## Decision
 
-- A new executable **`aupus-player`** (fifth binary, alongside ADR 0004's
-  four) opens one scene: `aupus-player --project <path> --asset <scene-uuid>`
+- A new executable **`vulpes-player`** (fifth binary, alongside ADR 0004's
+  four) opens one scene: `vulpes-player --project <path> --asset <scene-uuid>`
   (the standard launch contract). It is a runtime, not a tool: no
   editing, no Hub entry.
 - The Editor's **Run** action (F5) asks to save the open scene if it has
@@ -44,7 +44,7 @@ have later.
 ## Consequences
 
 - One more binary to build and ship; the launch contract and
-  `AUPUS_BIN_DIR` apply unchanged.
+  `VULPES_BIN_DIR` apply unchanged.
 - The player uses eframe/egui for its window today; when the runtime grows
   (input, game loop, scripting) it may move to a dedicated window loop
   without changing how the Editor launches it.

@@ -5,7 +5,7 @@ promise until a v1 format is designed.
 
 ## Decision
 
-- A project is a directory containing `aupus-project.toml` (the
+- A project is a directory containing `vulpes-project.toml` (the
   manifest) and an `assets/` directory.
 - Manifest fields: `format_version`, `id` (UUID v4), `name`,
   `engine_version` (informational, the version that created it).
@@ -17,7 +17,7 @@ promise until a v1 format is designed.
   (images are plain PNG/JPEG files and carry no UUID); see
   Consequences.
 - Derived data (caches, thumbnails, locks, backups during a save) lives
-  in `<project>/.aupus/` and is git-ignored.
+  in `<project>/.vulpes/` and is git-ignored.
 - Hub data (known projects, settings) lives in the OS config directory
   (`directories::ProjectDirs`), never inside projects.
 - Readers reject files whose `format_version` is newer than they

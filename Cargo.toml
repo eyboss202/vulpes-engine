@@ -8,15 +8,15 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 publish = false
 authors = ["eyboss202"]
-repository = "https://github.com/eyboss202/aupus-engine"
+repository = "https://github.com/eyboss202/vulpes-engine"
 
 [workspace.dependencies]
 # Internal crates
-aupus-core = { path = "crates/aupus-core" }
-aupus-app = { path = "crates/aupus-app" }
-aupus-ui = { path = "crates/aupus-ui" }
-aupus-render = { path = "crates/aupus-render" }
-aupus-physics = { path = "crates/aupus-physics" }
+vulpes-core = { path = "crates/vulpes-core" }
+vulpes-app = { path = "crates/vulpes-app" }
+vulpes-ui = { path = "crates/vulpes-ui" }
+vulpes-render = { path = "crates/vulpes-render" }
+vulpes-physics = { path = "crates/vulpes-physics" }
 
 # Serialization and data
 serde = { version = "1.0.229", features = ["derive"] }
@@ -31,10 +31,9 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 tracing-appender = "0.2.5"
 
-# GUI and rendering (versions pinned together, ADR 0002)
+# GUI and rendering (versions pinned together, ADR 0002; egui-wgpu comes through eframe)
 eframe = { version = "0.36.2", default-features = false, features = ["accesskit", "wayland", "wgpu", "x11"] }
 egui = { version = "0.36.2", default-features = false }
-egui-wgpu = "0.36.2"
 egui_dock = "0.21.1"
 wgpu = "30.0.1"
 glam = { version = "0.34.2", features = ["bytemuck"] }

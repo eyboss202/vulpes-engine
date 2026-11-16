@@ -1,0 +1,33 @@
+[package]
+name = "vulpes-material-studio"
+description = "Material Studio: the focused Vulpes tool for creating and editing PBR materials."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "vulpes-material-studio"
+path = "src/main.rs"
+
+[dependencies]
+vulpes-core.workspace = true
+vulpes-app.workspace = true
+vulpes-ui.workspace = true
+vulpes-render.workspace = true
+eframe.workspace = true
+egui.workspace = true
+rfd.workspace = true
+clap.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+egui_kittest.workspace = true
+image.workspace = true
+
+[lints]
+workspace = true

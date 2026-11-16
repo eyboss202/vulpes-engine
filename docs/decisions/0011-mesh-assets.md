@@ -26,9 +26,9 @@ designed around (§0.5). Mesh data itself is binary and large.
   ```
 
   The descriptor is the asset (it carries the UUID); the glTF file is its
-  source data and is never modified by Aupus.
+  source data and is never modified by Vulpes.
 - Geometry is loaded with the `gltf` crate (MIT OR Apache-2.0, built
-  without its `import` feature; Aupus resolves buffers itself: GLB binary
+  without its `import` feature; Vulpes resolves buffers itself: GLB binary
   chunk, base64 data URIs, relative files inside the mesh folder only).
 - Stage 2 v0 loads **one merged geometry** per mesh asset: every triangle
   primitive reachable from the default scene (or every node, if there is
@@ -36,15 +36,15 @@ designed around (§0.5). Mesh data itself is binary and large.
   set and tangents are used; missing normals are generated (flat),
   missing tangents are generated from UVs. Other primitive modes, skins,
   morph targets and animations are ignored and reported.
-- glTF materials inside the file are ignored: scenes assign Aupus
+- glTF materials inside the file are ignored: scenes assign Vulpes
   material assets (UUIDs) to mesh renderers.
 - Units and axes follow glTF: metres, +Y up, right-handed.
 
 ## Alternatives considered
 
-- **Convert to an Aupus binary mesh format at import**: faster loading,
+- **Convert to a Vulpes binary mesh format at import**: faster loading,
   but not human-readable and duplicates data; can be added later as a
-  derived cache in `.aupus/` without changing the asset format.
+  derived cache in `.vulpes/` without changing the asset format.
 - **Descriptor next to the source in a shared folder**: simpler paths,
   but `.gltf` files with external buffers collide easily; one folder per
   mesh keeps dependencies together.

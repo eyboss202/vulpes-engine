@@ -1,0 +1,33 @@
+[package]
+name = "vulpes-player"
+description = "Vulpes Player: runs a scene full-window, as a player would see it (ADR 0013)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "vulpes-player"
+path = "src/main.rs"
+
+[dependencies]
+vulpes-core.workspace = true
+vulpes-app.workspace = true
+vulpes-ui.workspace = true
+vulpes-render.workspace = true
+vulpes-physics.workspace = true
+eframe.workspace = true
+egui.workspace = true
+glam.workspace = true
+clap.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+egui_kittest.workspace = true
+
+[lints]
+workspace = true

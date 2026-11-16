@@ -4,21 +4,21 @@ Status: Accepted (fixed by the owner, master prompt §0.3)
 
 ## Decision
 
-- Each application is its own binary: `aupus-hub`, `aupus-editor`,
-  `aupus-material-studio`, and the `aupus` CLI.
+- Each application is its own binary: `vulpes-hub`, `vulpes-editor`,
+  `vulpes-material-studio`, and the `vulpes` CLI.
 - Every operation (create project, load/save material, validate, lock,
   …) is implemented once in shared library crates. GUIs and the CLI call
   the same functions; UI code stays thin.
 - Applications launch each other by spawning the sibling executable next
   to the current executable (override for development: environment
-  variable `AUPUS_BIN_DIR`), passing `--project <path>` and optionally
+  variable `VULPES_BIN_DIR`), passing `--project <path>` and optionally
   `--asset <uuid>`. The exact contract is in `docs/ARCHITECTURE.md`.
 - There is no background service in Stage 1. Tools communicate through
   project files:
   - **Atomic saves**: write a temp file in the same directory, flush and
     sync, keep the previous version as `*.bak` until the rename succeeds,
     then atomically rename over the target.
-  - **Advisory locks** in `<project>/.aupus/locks/<asset-uuid>.lock`
+  - **Advisory locks** in `<project>/.vulpes/locks/<asset-uuid>.lock`
     (TOML: pid, application, timestamp). Another tool shows a warning and
     offers read-only mode. Locks whose process is dead are stale and are
     removed.

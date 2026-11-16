@@ -1,6 +1,6 @@
 # Security Policy
 
-Aupus Engine is pre-alpha software. There are no supported releases yet;
+Vulpes Engine is pre-alpha software. There are no supported releases yet;
 security fixes land on the `main` branch.
 
 ## Reporting a vulnerability
@@ -20,7 +20,7 @@ review it. Please allow time for a fix before public disclosure.
 
 ## Scope notes
 
-- Aupus applications collect no telemetry and make no network requests
+- Vulpes applications collect no telemetry and make no network requests
   in Stage 1.
 - Projects are plain files on disk; opening a project from an untrusted
   source should never execute code. Reports showing otherwise are in

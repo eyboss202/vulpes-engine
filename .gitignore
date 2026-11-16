@@ -1,8 +1,8 @@
 # Build output
 /target/
 
-# Aupus derived data inside projects (caches, thumbnails, locks)
-.aupus/
+# Vulpes derived data inside projects (caches, thumbnails, locks)
+.vulpes/
 
 # Editor and OS clutter
 .idea/

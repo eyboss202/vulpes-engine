@@ -9,7 +9,7 @@ Status: Accepted (fixed by the owner, master prompt §0.10)
   2026-11-03). `license = "MIT OR Apache-2.0"` in the workspace manifest.
 - Contributions are inbound = outbound, using the standard Apache-2.0
   §5 wording (see `CONTRIBUTING.md`).
-- The license does not grant rights to the "Aupus" name or logos.
+- The license does not grant rights to the "Vulpes" name or logos.
 - Dependencies: permissive licenses only (MIT, Apache-2.0, BSD, zlib, ISC,
   Unicode, BSL-1.0, CC0 and similar). No GPL/LGPL/AGPL. Enforced by
   `cargo deny check` (`deny.toml`) locally and in CI.

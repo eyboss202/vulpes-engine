@@ -1,16 +1,16 @@
-# Aupus Engine
+# Vulpes Engine
 
-> **Status: early development (pre-alpha).** Aupus is not ready for
+> **Status: early development (pre-alpha).** Vulpes is not ready for
 > making games. Formats, APIs and applications change without notice.
 
-Aupus Engine is an open-source, cross-platform 3D game-development
+Vulpes Engine is an open-source, cross-platform 3D game-development
 ecosystem written in Rust:
 
-- **Aupus Hub** — launcher and project manager.
-- **Aupus Editor** — the integrated editor for whole projects.
+- **Vulpes Hub** — launcher and project manager.
+- **Vulpes Editor** — the integrated editor for whole projects.
 - **Material Studio** — a focused tool for PBR materials, launchable on
   its own or from the Hub/Editor.
-- **`aupus` CLI** — the same project operations for scripts and
+- **`vulpes` CLI** — the same project operations for scripts and
   automation.
 
 All tools share one project model on disk. AI is never required.
@@ -27,13 +27,15 @@ Stage 1 (ecosystem foundation) is implemented and awaiting verification:
   the Editor automatically, and two tools never silently overwrite each
   other (locks, conflict prompts).
 - Stage 2 (in progress): import glTF meshes, build scenes in the Editor
-  (hierarchy, gizmos, materials, lights, cameras), and run them in Aupus
+  (hierarchy, gizmos, materials, lights, cameras), and run them in Vulpes
   Player to look around as a player would.
 - Stage 3 (in progress): shadows, point and spot lights, a sky
-  environment, project input actions (`input.toml`) that the player's
-  controls follow, editable in the Editor or with `aupus input`, and
-  rigid-body physics: give objects a rigid body and colliders in the
-  Editor, and they fall and collide in Aupus Player.
+  environment with an exposure control, project input actions
+  (`input.toml`) that the player's controls follow, editable in the
+  Editor or with `vulpes input`, and rigid-body physics: give objects a
+  rigid body and colliders in the Editor, and they fall and collide in
+  Vulpes Player. F3 in the player shows a performance overlay (frame
+  rate, frame and CPU times, what was drawn).
 
 There is no game logic, scripting, audio or game export yet: the player
 shows a scene, simulates its physics and lets you fly around it. See
@@ -48,7 +50,7 @@ missing.
 | Platform | Status |
 |---|---|
 | Linux | untested (manual verification pending) |
-| Windows | untested (CI workflow added, no run yet) |
+| Windows | untested (builds and passes tests locally; CI and manual verification pending) |
 | macOS | untested (CI workflow added, no run yet) |
 
 Status labels follow the evidence: *verified* (manually tested by the
@@ -70,48 +72,48 @@ cargo test --workspace
 
 ## Running
 
-The `aupus` CLI (see [`docs/CLI.md`](docs/CLI.md)):
+The `vulpes` CLI (see [`docs/CLI.md`](docs/CLI.md)):
 
 ```sh
-cargo run -p aupus-cli -- new "My Game"
-cargo run -p aupus-cli -- material new "Red Brick" --project "My Game"
-cargo run -p aupus-cli -- validate --project "My Game"
+cargo run -p vulpes-cli -- new "My Game"
+cargo run -p vulpes-cli -- material new "Red Brick" --project "My Game"
+cargo run -p vulpes-cli -- validate --project "My Game"
 ```
 
-Aupus Hub (launcher and project manager):
+Vulpes Hub (launcher and project manager):
 
 ```sh
 cargo build --workspace
-./target/debug/aupus-hub
+./target/debug/vulpes-hub
 ```
 
 The Hub starts the other applications from the same folder as its own
 executable (`target/debug` when built from source).
 
-Aupus Editor (dockable workspace: assets, 3D viewport, inspector,
+Vulpes Editor (dockable workspace: assets, 3D viewport, inspector,
 problems, log; opens the selected material in Material Studio):
 
 ```sh
-./target/debug/aupus-editor --project "My Game"
+./target/debug/vulpes-editor --project "My Game"
 ```
 
-Aupus Player runs a saved scene full-window (the Editor's **Run ▶**, F5,
+Vulpes Player runs a saved scene full-window (the Editor's **Run ▶**, F5,
 starts it for the open scene):
 
 ```sh
-./target/debug/aupus-player --project "My Game" --asset <scene-uuid>
+./target/debug/vulpes-player --project "My Game" --asset <scene-uuid>
 ```
 
 Material Studio (PBR material editor with a live 3D preview) can also be
 started on its own — without arguments it shows a project picker:
 
 ```sh
-./target/debug/aupus-material-studio
-./target/debug/aupus-material-studio --project "My Game"
-./target/debug/aupus-material-studio --project "My Game" --asset <material-uuid>
+./target/debug/vulpes-material-studio
+./target/debug/vulpes-material-studio --project "My Game"
+./target/debug/vulpes-material-studio --project "My Game" --asset <material-uuid>
 ```
 
-`aupus assets --project "My Game"` lists material ids.
+`vulpes assets --project "My Game"` lists material ids.
 
 ## Documentation
 
@@ -127,7 +129,7 @@ started on its own — without arguments it shows a project picker:
 
 ## Privacy
 
-Aupus applications collect **no telemetry**.
+Vulpes applications collect **no telemetry**.
 
 ## License
 
@@ -143,5 +145,5 @@ submitted for inclusion in the work by you, as defined in the Apache-2.0
 license, shall be dual licensed as above, without any additional terms
 or conditions.
 
-The code license does not grant any rights to the "Aupus" name or
+The code license does not grant any rights to the "Vulpes" name or
 future logos.

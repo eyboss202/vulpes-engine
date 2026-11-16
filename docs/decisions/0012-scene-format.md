@@ -45,7 +45,7 @@ reasonably in version control, and be editable by the Editor, the CLI and
   fields give precise validation. A generic component model can replace
   this in a later format version.
 - Edit operations (add, remove with descendants, reparent with cycle
-  check, duplicate with fresh ids) live in `aupus-core::scene`, so the
+  check, duplicate with fresh ids) live in `vulpes-core::scene`, so the
   Editor and the CLI share them.
 - Scenes are edited through the same document machinery as materials
   (undo/redo, lock, reload/conflict): `MaterialDocument` is generalised to

@@ -1,0 +1,22 @@
+[package]
+name = "vulpes-ui"
+description = "Vulpes Technical Studio theme and shared egui widgets."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[dependencies]
+vulpes-core.workspace = true
+vulpes-render.workspace = true
+egui.workspace = true
+eframe.workspace = true
+pollster.workspace = true
+rfd.workspace = true
+tracing.workspace = true
+glam.workspace = true
+
+[lints]
+workspace = true

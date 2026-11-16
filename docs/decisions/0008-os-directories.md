@@ -12,16 +12,16 @@ approval, and `cargo deny` rejects it.
 
 ## Decision
 
-Implement the few locations Aupus needs in `aupus-app::dirs` (~60 lines),
+Implement the few locations Vulpes needs in `vulpes-app::dirs` (~60 lines),
 following each platform's convention:
 
 | OS | config | data | logs | cache |
 |---|---|---|---|---|
-| Linux/BSD | `$XDG_CONFIG_HOME/aupus` | `$XDG_DATA_HOME/aupus` | `$XDG_STATE_HOME/aupus/logs` | `$XDG_CACHE_HOME/aupus` |
-| macOS | `~/Library/Application Support/aupus/config` | `…/aupus/data` | `~/Library/Logs/aupus` | `~/Library/Caches/aupus` |
-| Windows | `%APPDATA%\aupus\config` | `%APPDATA%\aupus\data` | `%LOCALAPPDATA%\aupus\logs` | `%LOCALAPPDATA%\aupus\cache` |
+| Linux/BSD | `$XDG_CONFIG_HOME/vulpes` | `$XDG_DATA_HOME/vulpes` | `$XDG_STATE_HOME/vulpes/logs` | `$XDG_CACHE_HOME/vulpes` |
+| macOS | `~/Library/Application Support/vulpes/config` | `…/vulpes/data` | `~/Library/Logs/vulpes` | `~/Library/Caches/vulpes` |
+| Windows | `%APPDATA%\vulpes\config` | `%APPDATA%\vulpes\data` | `%LOCALAPPDATA%\vulpes\logs` | `%LOCALAPPDATA%\vulpes\cache` |
 
-`AUPUS_HOME` relocates everything under one folder (tests, portable use).
+`VULPES_HOME` relocates everything under one folder (tests, portable use).
 
 ## Alternatives considered
 

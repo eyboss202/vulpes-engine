@@ -1,6 +1,6 @@
-# Contributing to Aupus Engine
+# Contributing to Vulpes Engine
 
-Thank you for your interest! Aupus is **pre-alpha** and developed in the
+Thank you for your interest! Vulpes is **pre-alpha** and developed in the
 open. Please read this before opening an issue or pull request.
 
 ## Ground rules
@@ -10,7 +10,7 @@ open. Please read this before opening an issue or pull request.
   something does not work yet, leave it out and (if relevant) add it to
   `docs/ROADMAP.md`.
 - Keep UI code thin: operations belong in the shared crates
-  (`aupus-core`, `aupus-app`, `aupus-render`) so the GUI and the CLI share
+  (`vulpes-core`, `vulpes-app`, `vulpes-render`) so the GUI and the CLI share
   one implementation and it can be tested without a window.
 - Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Significant technical decisions are recorded as ADRs in
@@ -41,7 +41,7 @@ when no adapter exists.
 - Conventional commit messages: `feat:`, `fix:`, `docs:`, `test:`,
   `refactor:`, `chore:`.
 - Outside contributors work in their own forks and open pull requests;
-  only the maintainer merges into the Aupus repository.
+  only the maintainer merges into the Vulpes repository.
 
 ## Dependencies and assets
 
@@ -54,7 +54,7 @@ when no adapter exists.
 
 ## License of contributions
 
-Aupus Engine is dual-licensed under the MIT license and the Apache
+Vulpes Engine is dual-licensed under the MIT license and the Apache
 License, Version 2.0, at your option.
 
 Unless you explicitly state otherwise, any contribution intentionally
