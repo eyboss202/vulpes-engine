@@ -4048,6 +4048,7 @@ dependencies = [
  "eframe",
  "egui",
  "glam 0.34.2",
+ "image",
  "pollster 1.0.1",
  "rfd",
  "tracing",

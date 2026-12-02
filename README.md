@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="crates/vulpes-ui/assets/logo/vulpes-logo-256.png" width="128" height="128" alt="Vulpes Engine logo">
+</p>
+
 # Vulpes Engine
 
 > **Status: early development (pre-alpha).** Vulpes is not ready for
@@ -146,4 +150,4 @@ license, shall be dual licensed as above, without any additional terms
 or conditions.
 
 The code license does not grant any rights to the "Vulpes" name or
-future logos.
+logo.

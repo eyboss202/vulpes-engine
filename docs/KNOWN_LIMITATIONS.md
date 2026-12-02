@@ -111,6 +111,10 @@ Vulpes Engine is **pre-alpha**. This list is kept honest and current.
 
 ## User interface
 
+- The Vulpes logo is the window/taskbar icon of every application at run
+  time only. The executables themselves have no embedded icon (Windows
+  Explorer shows a generic one), there is no macOS app bundle, and on
+  Wayland the icon needs a desktop file, which Vulpes does not install.
 - Dark theme only (Technical Studio). No light theme yet.
 - Bundled fonts (Inter, JetBrains Mono) cover Latin, Greek and Cyrillic;
   emoji and CJK characters in names render as replacement boxes.

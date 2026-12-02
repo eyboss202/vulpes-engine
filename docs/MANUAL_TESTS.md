@@ -208,6 +208,14 @@ Any small `.glb` works, e.g. the Khronos glTF sample models (`Box`,
 | T3 | Resize the player window; add 10 point lights to the scene and save. | Resolution follows the window; the panel shows 9 lights and an orange note that 2 lights are not used. |
 | T4 | While the player runs: `vulpes input bind toggle_stats F4` (or add F4 in the Editor's Project tab). | Within ~1 s F4 also toggles the panel and the help overlay lists "F3 / F4". |
 
+## Logo (Stage 3, increment 27)
+
+| # | Step | Expected |
+|---|---|---|
+| L1 | Start the Hub. | The orange Vulpes logo (V with a fox) is the window and taskbar icon, with transparent rounded corners. The navigation shows the logo left of "Vulpes Hub". |
+| L2 | Open a project in the Editor, then Material Studio and Run ▶ (Vulpes Player). | Each window and its taskbar entry show the same logo. |
+| L3 | (Linux, Wayland session) Start the Hub. | The window may show a generic icon: Wayland takes icons from a desktop file, which Vulpes does not install yet (KNOWN_LIMITATIONS). |
+
 ## Project settings and recovery (Stage 2, increment 13)
 
 | # | Step | Expected |

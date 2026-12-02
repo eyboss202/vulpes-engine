@@ -33,7 +33,7 @@ See ADR 0006 for responsibilities. Current state:
 | `vulpes-core` | implemented and tested (increment 2) |
 | `vulpes-app` | implemented and tested (increment 3) |
 | `vulpes-cli` (`vulpes`) | implemented, end-to-end tested (increment 3); see `docs/CLI.md` |
-| `vulpes-ui` | theme + shared widgets (increment 4), ADR 0009; `shell` (window options), `testing` (headless screenshot helpers), `input` (`InputKey` ↔ egui keys/modifiers/pointer buttons, per-frame `ActionState`, key capture; ADR 0015) |
+| `vulpes-ui` | theme + shared widgets (increment 4), ADR 0009; `shell` (window options, logo as window icon), `branding` (embedded logo images, `logo` widget), `testing` (headless screenshot helpers), `input` (`InputKey` ↔ egui keys/modifiers/pointer buttons, per-frame `ActionState`, key capture; ADR 0015) |
 | `vulpes-hub` | Hub application (increment 5): `model.rs` (testable state/operations), `app.rs` (egui UI) |
 | `vulpes-render` | wgpu material preview renderer (increment 6), egui-free; headless rendering for tests |
 | `vulpes-material-studio` | Material Studio (increment 6): `model.rs` (open/lock/save/import/external changes), `app.rs` (egui UI) |

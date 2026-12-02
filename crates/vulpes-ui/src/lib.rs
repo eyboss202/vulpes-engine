@@ -4,6 +4,7 @@
 //! its UI from [`widgets`], so the Hub, the Editor and the focused tools
 //! look like one ecosystem.
 
+pub mod branding;
 pub mod gizmo;
 pub mod input;
 pub mod material_editor;

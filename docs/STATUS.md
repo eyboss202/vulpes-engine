@@ -66,90 +66,44 @@ Increment order follows `docs/MASTER_PROMPT.md` §0.8.
   simulation in Vulpes Player (P pause, Backspace restart), Editor Inspector sections + collider outline; 224 tests
   (committed in `4256289`; GUI → `docs/MANUAL_TESTS.md` F1–F8).
 - Increment 24 — project renamed to Vulpes Engine; first build and test run on Windows 11; 224 tests
-  (awaiting owner commit).
+  (committed in `901fab8`).
 - Increment 25 — performance overlay in Vulpes Player (F3, `toggle_stats`); 226 tests
-  (awaiting owner commit; GUI → `docs/MANUAL_TESTS.md` T1–T4).
+  (committed in `901fab8`; GUI → `docs/MANUAL_TESTS.md` T1–T4).
 - Increment 26 — scene exposure (EV) in `[environment]`, Editor and CLI; 229 tests
-  (awaiting owner commit; GUI → `docs/MANUAL_TESTS.md` V11).
+  (committed in `901fab8`; GUI → `docs/MANUAL_TESTS.md` V11).
 
 ## In progress
 
-### Increment 24 — rename the project to Vulpes Engine
+### Increment 27 — Vulpes logo (owner provided `Logo/Vulpes-Engine-logo.png`, 2026-11-22)
 
-Owner request (2026-11-15): every name, identifier, path and document uses "Vulpes" (`vulpes`, `VULPES`).
-Branch suggestion: `chore/rename-vulpes`.
+The owner created the logo, so using it is not a reserved decision; no trademark/brand policy is written
+(that stays reserved, §0.9). The original stays untouched in `Logo/` as the master file.
+Branch suggestion: `feat/logo`.
 
-User-visible effects (format v0 is unstable, so no migration code):
-project manifest `vulpes-project.toml`, derived folder `.vulpes/`, binaries `vulpes-hub`, `vulpes-editor`,
-`vulpes-material-studio`, `vulpes-player` and the `vulpes` CLI, env vars `VULPES_HOME` / `VULPES_BIN_DIR`,
-OS data folders named `vulpes`, default project location `Vulpes Projects`. Projects created before the
-rename open only after renaming their manifest and derived folder by hand; the Hub starts with an empty list.
-
-- [x] 1. Replace every spelling in all tracked text files (incl. `Cargo.lock`, CI, ADRs, master prompt — owner
-      approved), rename `crates/*` folders, fix articles ("an" → "a").
-      → plain word replacement (same length, so formatting is unchanged); no compound identifiers or binary
-        files contained the name; whole-tree grep finds no old spelling.
-- [x] 2. Rust toolchain on this machine (Windows 11; none installed, MSVC Build Tools 2022 present), then
-      `cargo build`, fmt, clippy, test, deny.
-      → owner approved installing rustup (stable 1.100.0, MSVC) and cargo-deny 0.20.2 (release binary, sha256
-        checked). First clean build 11m47s. `cargo fmt` reordered imports (`vulpes_*` now sorts after
-        `eframe`/`egui`/`glam`). `Cargo.lock` only reordered the renamed packages (same versions).
-      → First Windows run found one test problem: `vulpes-player` screenshots ran 200 rendered frames to let
-        physics settle; on a software adapter that exceeds egui_kittest's 10 s GPU wait ("PollError … timed
-        out"). The test now advances physics through the model and renders once.
-- [x] 3. Review docs for wording, personal-path scan, "Ready to commit" entry.
-      → README/KNOWN_LIMITATIONS: Windows builds and passes tests locally (still "untested" until CI/manual).
-
-### Increment 25 — performance overlay in Vulpes Player (Stage 3 "Profiling and debugging")
-
-A toggleable overlay (built-in action `toggle_stats`, default F3) with frame rate, frame-time statistics and
-graph, CPU time spent in physics and in recording the scene render, and what was drawn (objects, triangles,
-lights, resolution). Branch suggestion: `feat/player-stats` (commit together with 24 if 24 is not committed
-yet: both touch the renamed crate folders).
-
-- [x] 1. `vulpes-player::stats`: `FrameStats` (rolling window of frame times + named CPU sections; average,
-      worst, frame rate), no UI types; unit tests.
-      → 240-frame window; sections keep first-recorded order; NaN/negative samples ignored. 2 tests. Also dropped the
-        unused `egui-wgpu` workspace dependency (cargo 1.100 warns; everything uses `eframe::egui_wgpu`).
-- [x] 2. `vulpes-render`: `SceneRenderInfo` reports triangles and lights; tests.
-      → `triangles`, `lights` (sun + punctual used), `lights_dropped`, `shadows`; `GpuMesh::triangle_count`,
-        `GpuMaterial::casts_shadow` (shared with the shadow pass).
-- [x] 3. Core: built-in action `toggle_stats` (F3); update built-in counts in tests, ADR 0015, docs/CLI.md.
-      → no count was hard-coded in tests (they use `BUILTIN_ACTIONS.len()`); ADR 0015 and MANUAL_TESTS I1 updated.
-- [x] 4. Player: measure frames/physics/render, overlay (numbers + frame-time graph), F3 toggles; tests +
-      screenshot `player-stats`.
-      → frame time = wall clock between `ui` calls; "physics" recorded only when the scene has physics
-        components; "render" = CPU time to record + submit. Overlay top right, 340 pt wide (narrower wrapped).
-        Editor input screenshot still fits all 12 built-ins. Dead end: a perl `s|…|…|` with `|i|` in the
-        pattern became an alternation and corrupted line 1 of `app.rs` (repaired) — use Edit for code with `|`.
-- [x] 5. Docs (ARCHITECTURE, KNOWN_LIMITATIONS, MANUAL_TESTS, README), full checks, "Ready to commit" entry.
-      → MANUAL_TESTS T1–T4. fmt ✔ clippy ✔ test ✔ (226) deny ✔; personal-path scan clean.
-
-### Increment 26 — scene exposure (Stage 3 "Rendering": first post-processing control)
-
-Scenes get an exposure in EV in `[environment]` (like Godot's Environment tonemap exposure): every +1 doubles
-the image brightness before ACES tone mapping; the sky background follows. Written only when not 0, so
-existing files are unchanged. Branch suggestion: `feat/exposure` (commit after/with 24–25).
-
-- [x] 1. Core: `Environment::exposure` (EV, default 0, `skip_serializing_if` 0), validation (finite, ±16),
-      tests (round trip, old files load, invalid values reported).
-      → `scene::MAX_EXPOSURE` = 16; error `value-out-of-range`. 2 tests.
-- [x] 2. Render: `Lighting::exposure` multiplier → shader (lit colour before tone mapping, sky background);
-      `scene_lighting` maps EV; tests (brighter/darker pixels).
-      → multiplier in `punctual_info.y` (spare uniform slot); non-finite → 1; theme background (no environment)
-        is not exposed. Screenshots `render-scene-exposure-{+2,-2}`.
-- [x] 3. Editor: Environment inspector "Exposure" (EV) with one undo step per drag; `vulpes scene show`
-      prints it when not 0; tests + screenshot.
-      → undo via the inspector's existing `interaction_finished` commit. `scene show` now prints an
-        `environment:` line (sky light, exposure when not 0). Screenshot `editor-environment`.
-- [x] 4. Docs (ARCHITECTURE, ADR 0012 note, KNOWN_LIMITATIONS, MANUAL_TESTS, CLI.md, README), full checks,
-      "Ready to commit" entry.
-      → ADR 0012 does not describe `[environment]` (ARCHITECTURE does), so no ADR change. MANUAL_TESTS V11.
-        fmt ✔ clippy ✔ test ✔ (229) deny ✔; personal-path scan clean.
+- [x] 1. Derived assets in `crates/vulpes-ui/assets/logo/`: the orange rounded square cropped out of the black
+      margin, corners transparent, at 256 px (window icon + in-app) and 64 px; generation script kept in-repo.
+      → `make_icons.py` (Pillow): red channel / 245 = coverage (orange and white both have R ≥ 245, margin is
+        black), un-premultiplied, cropped (920×887), centred on a square canvas, Lanczos resize.
+- [x] 2. `vulpes-ui::branding`: embedded PNGs, `app_icon()` → `egui::IconData`, `logo(ui, size)` widget;
+      `shell::native_options` sets the icon for Hub, Editor, Material Studio and Player; tests.
+      → `image` crate (already a workspace dependency) decodes; texture cached in egui temp data per size class
+        (64 px image up to 64 physical px). 2 tests.
+- [x] 3. Hub: logo beside the "Vulpes Hub" title; screenshot test still passes.
+      → 30 pt logo + title on one row, badge/version below (a 44 pt logo made the title wrap in the 190 pt nav).
+        Not repeated on the home view (same screen already shows it).
+- [x] 4. Docs: README (logo at the top, name/logo not covered by the code license), THIRD_PARTY_NOTICES
+      (project-owned asset note), KNOWN_LIMITATIONS (no executable/file icon on Windows yet), MANUAL_TESTS;
+      full checks, "Ready to commit" entry.
+      → MANUAL_TESTS L1–L3. fmt ✔ clippy ✔ test ✔ (231) deny ✔; personal-path scan clean.
+        Windows note: one test run failed with "Acesso negado (os error 5)" / LNK1104 on the freshly linked
+        `vulpes-core` test exe (file left delete-pending, no Vulpes process running — likely antivirus); the
+        rest of the workspace ran meanwhile and a later `cargo test -p vulpes-core` passed.
+      → Owner request: master renamed `Logo/Vulpus-Engine-logo.png` → `Logo/Vulpes-Engine-logo.png` (spelling);
+        script and THIRD_PARTY_NOTICES updated; regenerated images are byte-identical.
 
 ## Next step
 
-Increment 27: pick the next non-reserved Stage 3 item (candidates: GPU timestamp queries for the overlay,
+Increment 28: pick the next non-reserved Stage 3 item (candidates: GPU timestamp queries for the overlay,
 spot-light shadows, bloom on an HDR target, binary mesh cache in `.vulpes/cache/`, physics joints/triggers)
 and write its steps under "In progress".
 Increments may continue while earlier ones are uncommitted (owner decision 2026-11-03). Scripting, export targets, plugin ABI and networking
@@ -169,80 +123,29 @@ _None._
 
 ## Ready to commit
 
-Increments 1–23 are committed (`e1e39a6`, `4256289`).
+Increments 1–26 are committed (`e1e39a6`, `4256289`, `901fab8`).
 
-### 24. Increment 24 — rename to Vulpes Engine
+### 27. Increment 27 — Vulpes logo
 
-- Branch: `chore/rename-vulpes`
-- Message: `chore: rename the project to Vulpes Engine`
-- Stage with `git add -A` so git records the `crates/vulpes-*` folders as renames of the old ones.
-- Files: every tracked text file that named the project (all crates — folders renamed —, `Cargo.toml`,
-  `Cargo.lock`, `.github/`, `.gitignore`, `CLAUDE.md`, community files, `README.md`, `THIRD_PARTY_NOTICES.md`,
-  all of `docs/` incl. ADRs and `MASTER_PROMPT.md`), plus `crates/vulpes-player/src/app.rs` (test fix) and
-  `docs/KNOWN_LIMITATIONS.md` / `README.md` (Windows status).
-- Checks (Windows 11, Rust 1.100.0): fmt ✔, clippy -D warnings ✔, test ✔ (224 tests), cargo deny ✔.
-  Personal-path scan: clean. Whole-tree search: no old spelling left.
-- PR title: "Rename the project to Vulpes Engine"
-- PR description: Renames the project, its applications and crates to
-  Vulpes (Vulpes Hub, Vulpes Editor, Vulpes Player, the `vulpes` CLI,
-  `vulpes-*` crates). Project files are now `vulpes-project.toml` with
-  derived data in `.vulpes/`, application data lives in `vulpes` folders
-  and the environment overrides are `VULPES_HOME` and `VULPES_BIN_DIR`.
-  Format v0 is unstable, so there is no migration: older projects need
-  their manifest and derived folder renamed by hand. Also makes the
-  player's physics screenshot test settle the simulation without
-  queuing 200 GPU frames, which timed out on a software adapter on
-  Windows, and records that Windows now builds and passes the tests
-  locally.
-
-### 25. Increment 25 — performance overlay in Vulpes Player
-
-- Branch: `feat/player-stats`
-- Message: `feat: performance overlay in Vulpes Player (F3)`
-- Order: commit 24 first. If 24 is still uncommitted when you commit, the two cannot be separated easily
-  (25 edits files inside the renamed, still-untracked crate folders): then commit both together with
-  `git add -A` and the message `chore: rename to Vulpes Engine; feat: performance overlay in Vulpes Player`.
-- Files: `Cargo.toml` (unused `egui-wgpu` entry removed), `crates/vulpes-player/src/{stats.rs (new),app.rs,main.rs}`,
-  `crates/vulpes-render/src/{preview.rs,scene.rs}`, `crates/vulpes-render/tests/render.rs`,
-  `crates/vulpes-core/src/input.rs`, `docs/decisions/0015-input-actions.md`, `docs/ARCHITECTURE.md`,
-  `docs/KNOWN_LIMITATIONS.md`, `docs/MANUAL_TESTS.md`, `README.md`, `docs/STATUS.md`
-- Checks (Windows 11, Rust 1.100.0): fmt ✔, clippy -D warnings ✔, test ✔ (226 tests), cargo deny ✔.
+- Branch: `feat/logo`
+- Message: `feat: Vulpes logo as window icon and in the Hub`
+- Files: `Logo/Vulpes-Engine-logo.png` (owner's master), `crates/vulpes-ui/assets/logo/{make_icons.py,
+  vulpes-logo-256.png,vulpes-logo-64.png}` (new), `crates/vulpes-ui/src/branding.rs` (new),
+  `crates/vulpes-ui/{Cargo.toml,src/lib.rs,src/shell.rs}`, `Cargo.lock`, `crates/vulpes-hub/src/app.rs`,
+  `README.md`, `THIRD_PARTY_NOTICES.md`, `docs/{ARCHITECTURE.md,KNOWN_LIMITATIONS.md,MANUAL_TESTS.md,STATUS.md}`
+- Checks (Windows 11, Rust 1.100.0): fmt ✔, clippy -D warnings ✔, test ✔ (231 tests), cargo deny ✔.
   Personal-path scan: clean.
-- PR title: "Performance overlay in Vulpes Player"
-- PR description: A new built-in input action, `toggle_stats` (F3 by
-  default, rebindable like the others), shows a performance overlay in
-  Vulpes Player: frames per second, a graph of the last 240 frame times
-  with a 60 fps line, average and worst frame time, the CPU time spent
-  stepping physics and recording the scene's GPU work, and what was drawn
-  (objects, triangles, lights with shadows, resolution), with a warning
-  when lights exceed the 8 point/spot light limit. `SceneRenderInfo` now
-  reports triangles, lights used and left out, and whether shadows were
-  rendered. GPU time is not measured yet (documented in
-  KNOWN_LIMITATIONS). Tested by unit tests for the statistics, render
-  tests for the new counts and a headless player test that toggles the
-  overlay (screenshot `player-stats`); manual checks T1–T4.
-
-### 26. Increment 26 — scene exposure
-
-- Branch: `feat/exposure`
-- Message: `feat: scene exposure in EV, edited in the Editor and shown by the CLI`
-- Order: after 24 and 25 (same caveat: if they are still uncommitted, the renamed crate folders make
-  separate commits hard; committing 24–26 together with `git add -A` is the simple option).
-- Files: `crates/vulpes-core/src/{scene.rs,validate.rs}`, `crates/vulpes-render/src/{preview.rs,preview.wgsl,scene.rs}`,
-  `crates/vulpes-render/tests/render.rs`, `crates/vulpes-editor/src/{app.rs,app/scene_ui.rs}`,
-  `crates/vulpes-cli/src/main.rs`, `crates/vulpes-cli/tests/cli.rs`, `docs/ARCHITECTURE.md`, `docs/CLI.md`,
-  `docs/KNOWN_LIMITATIONS.md`, `docs/MANUAL_TESTS.md`, `README.md`, `docs/STATUS.md`
-- Checks (Windows 11, Rust 1.100.0): fmt ✔, clippy -D warnings ✔, test ✔ (229 tests), cargo deny ✔.
-  Personal-path scan: clean.
-- PR title: "Scene exposure"
-- PR description: Scenes can set an exposure in EV in their
-  `[environment]` table (written only when not 0, so existing files are
-  unchanged). The renderer multiplies the lit colour by 2^EV before ACES
-  tone mapping and scales the sky background the same way, in the
-  Editor's scene view and in Vulpes Player. The Editor's Environment
-  inspector has an Exposure field (one undo step per drag), validation
-  rejects values that are not numbers or beyond ±16 EV, and
-  `vulpes scene show` prints the environment with its exposure. Tested
-  by core round-trip and validation tests, a render test comparing
-  object and sky brightness at −2, 0 and +2 EV, an Editor screenshot test
-  and CLI tests; manual check V11.
+- PR title: "Vulpes logo"
+- PR description: Adds the Vulpes logo. The owner's master image stays
+  in `Logo/`; `crates/vulpes-ui/assets/logo/make_icons.py` derives
+  256 px and 64 px versions with the black margin removed and
+  transparent rounded corners. The new `vulpes-ui::branding` module
+  embeds them, provides the window icon used by Vulpes Hub, Vulpes
+  Editor, Material Studio and Vulpes Player (replacing the empty icon
+  set so far), and a `logo` widget, now shown next to the title in the
+  Hub's navigation. The README shows the logo and states that the code
+  license grants no rights to the Vulpes name or logo; the logo is
+  listed under project assets in THIRD_PARTY_NOTICES. Executables have
+  no embedded file icon yet (KNOWN_LIMITATIONS). Tested by unit tests
+  for the embedded images and the Hub screenshot test; manual checks
+  L1–L3.

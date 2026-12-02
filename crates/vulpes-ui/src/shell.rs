@@ -2,11 +2,8 @@
 
 use std::sync::Arc;
 
-/// Native window options for a Vulpes application.
-///
-/// No window icon is set: Vulpes has no logo yet (creating one is the
-/// owner's decision), and the egui default icon would misrepresent the
-/// product.
+/// Native window options for a Vulpes application, with the Vulpes logo
+/// as the window icon.
 pub fn native_options(
     title: &str,
     app_id: &str,
@@ -19,7 +16,7 @@ pub fn native_options(
             .with_app_id(app_id)
             .with_inner_size(size)
             .with_min_inner_size(min_size)
-            .with_icon(Arc::new(egui::IconData::default())),
+            .with_icon(Arc::new(crate::branding::app_icon())),
         renderer: eframe::Renderer::Wgpu,
         centered: true,
         ..Default::default()

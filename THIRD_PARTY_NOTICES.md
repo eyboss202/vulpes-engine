@@ -15,6 +15,12 @@ No other third-party fonts, icons, textures, meshes or assets are
 bundled. Every asset added to the repository must be listed here with its
 source, author and license (CC0, CC-BY, MIT, Apache-2.0 or SIL OFL only).
 
+## Project assets
+
+| Item | Source | Author | License | Used in |
+|---|---|---|---|---|
+| Vulpes logo (master `Logo/Vulpes-Engine-logo.png`; derived `crates/vulpes-ui/assets/logo/vulpes-logo-{256,64}.png`, made by `make_icons.py` in that folder) | Created for the project | Project owner (eyboss202) | Not covered by the code license: MIT OR Apache-2.0 grants no rights to the Vulpes name or logo (ADR 0003) | Window icons and the Hub navigation (`vulpes-ui::branding`), README |
+
 ## Rust dependencies
 
 Rust crate dependencies are not vendored; they are downloaded by Cargo

@@ -214,8 +214,10 @@ impl HubApp {
         ui.add_space(spacing::MD);
         ui.horizontal(|ui| {
             ui.add_space(spacing::SM);
+            vulpes_ui::branding::logo(ui, 30.0);
             widgets::title(ui, "Vulpes Hub");
         });
+        ui.add_space(spacing::XS);
         ui.horizontal(|ui| {
             ui.add_space(spacing::SM);
             widgets::badge(ui, "pre-alpha", Tone::Warning);
