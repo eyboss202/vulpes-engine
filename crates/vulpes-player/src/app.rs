@@ -576,9 +576,9 @@ mod tests {
 
     #[test]
     fn screenshots() {
-        if !vulpes_ui::testing::gpu_available_or_skip("player screenshots") {
+        let Some(_gpu) = vulpes_ui::testing::gpu_test_or_skip("player screenshots") else {
             return;
-        }
+        };
         let dir = tempfile::tempdir().unwrap();
         let p = Project::create(&dir.path().join("Game"), "Game").unwrap();
         let (_, mesh) = ops::create_mesh_from_gltf(

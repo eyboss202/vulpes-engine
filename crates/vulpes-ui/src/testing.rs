@@ -7,10 +7,18 @@
 use std::path::PathBuf;
 
 use eframe::wgpu;
+pub use vulpes_render::headless::{GpuTestGuard, gpu_test_guard};
 
-/// Returns `true` if any wgpu adapter (hardware or software) is available.
-/// Prints an explicit skip message otherwise.
-pub fn gpu_available_or_skip(test: &str) -> bool {
+/// Starts a GPU test: waits for the process-wide GPU test lock
+/// ([`GpuTestGuard`]) and returns it if any wgpu adapter (hardware or
+/// software) is available. Prints an explicit skip message and returns
+/// `None` otherwise.
+///
+/// Bind the guard before creating the test harness, so it is released
+/// after the harness and its device are dropped:
+/// `let Some(_gpu) = gpu_test_or_skip("name") else { return };`
+pub fn gpu_test_or_skip(test: &str) -> Option<GpuTestGuard> {
+    let guard = gpu_test_guard();
     let instance =
         wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
     let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()));
@@ -18,9 +26,9 @@ pub fn gpu_available_or_skip(test: &str) -> bool {
         eprintln!(
             "SKIPPED {test}: no wgpu adapter available (install a software Vulkan driver such as lavapipe to run it)"
         );
-        false
+        None
     } else {
-        true
+        Some(guard)
     }
 }
 

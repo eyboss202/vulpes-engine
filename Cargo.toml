@@ -52,6 +52,8 @@ sysinfo = { version = "0.40.1", default-features = false, features = ["system"] 
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
 gltf = { version = "1.4.1", default-features = false, features = ["utils", "names"] }
 base64 = "0.22.1"
+# Canonical paths without the Windows verbatim prefix (`\\?\C:\...`)
+dunce = "1.0.5"
 
 # Testing
 tempfile = "3.27.0"

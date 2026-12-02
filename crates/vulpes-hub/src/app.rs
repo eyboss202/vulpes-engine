@@ -996,9 +996,9 @@ mod tests {
     /// `target/screenshots/hub-*.png` for visual inspection.
     #[test]
     fn screenshots_of_every_view() {
-        if !vulpes_ui::testing::gpu_available_or_skip("hub screenshots") {
+        let Some(_gpu) = vulpes_ui::testing::gpu_test_or_skip("hub screenshots") else {
             return;
-        }
+        };
         let dir = tempfile::tempdir().unwrap();
         let mut model = HubModel::load(AppDirs::under(&dir.path().join("home")));
         model.settings.default_project_location = dir.path().join("Vulpes Projects");

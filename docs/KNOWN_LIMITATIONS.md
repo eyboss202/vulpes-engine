@@ -12,11 +12,12 @@ Vulpes Engine is **pre-alpha**. This list is kept honest and current.
 
 ## Platforms
 
-- Linux and Windows 11 have been built and tested locally by the
-  implementer (on Windows with the MSVC toolchain; headless GPU tests
-  use the adapter `egui_kittest` picks, which prefers a software one).
-  The owner's manual verification is pending. macOS is untested until
-  the CI workflow runs on GitHub.
+- Linux, Windows and macOS build and pass the tests in GitHub CI (Linux
+  renders with the Mesa lavapipe software driver); Linux and Windows 11
+  were also built and tested locally. The owner's manual verification is
+  pending on all three.
+- GPU tests within one test binary run one at a time (a process-wide
+  lock): parallel wgpu devices crashed lavapipe in CI.
 
 ## Project and assets
 

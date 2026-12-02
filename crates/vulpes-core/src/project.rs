@@ -106,9 +106,7 @@ impl Project {
     /// Opens the project containing `start`: `start` itself or the nearest
     /// parent folder with a manifest.
     pub fn discover(start: &Path) -> Result<Project> {
-        let abs = start
-            .canonicalize()
-            .map_err(|e| CoreError::io("open", start, e))?;
+        let abs = dunce::canonicalize(start).map_err(|e| CoreError::io("open", start, e))?;
         let mut dir = Some(abs.as_path());
         while let Some(d) = dir {
             if Project::is_project_dir(d) {

@@ -910,9 +910,9 @@ mod tests {
     /// material) to `target/screenshots/material-studio-*.png`.
     #[test]
     fn screenshots() {
-        if !vulpes_ui::testing::gpu_available_or_skip("material studio screenshots") {
+        let Some(_gpu) = vulpes_ui::testing::gpu_test_or_skip("material studio screenshots") else {
             return;
-        }
+        };
         let dir = tempfile::tempdir().unwrap();
         let project =
             Project::create(&dir.path().join("Orbital Station"), "Orbital Station").unwrap();

@@ -186,13 +186,8 @@ pub fn find_material(project: &Project, id: AssetId) -> Result<(ProjectPath, Mat
 /// unchanged. Otherwise it is copied into `assets/textures/` (with a numeric
 /// suffix if the name is taken). The image must be a decodable PNG or JPEG.
 pub fn import_texture(project: &Project, source: &Path) -> Result<ProjectPath> {
-    let root = project
-        .root()
-        .canonicalize()
-        .unwrap_or(project.root().to_path_buf());
-    let source_abs = source
-        .canonicalize()
-        .map_err(|e| CoreError::io("open", source, e))?;
+    let root = dunce::canonicalize(project.root()).unwrap_or(project.root().to_path_buf());
+    let source_abs = dunce::canonicalize(source).map_err(|e| CoreError::io("open", source, e))?;
     if let Ok(inside) = ProjectPath::from_fs(&root, &source_abs) {
         check_texture_file(&root, &inside).map_err(|message| CoreError::InvalidImage {
             path: source.to_path_buf(),

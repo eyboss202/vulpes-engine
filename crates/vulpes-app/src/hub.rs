@@ -90,8 +90,11 @@ fn now() -> u64 {
         .unwrap_or(0)
 }
 
+/// Canonical form used to compare project folders. On Windows the result
+/// has no verbatim prefix (`\\?\C:\...`) when the path does not need it,
+/// also for folders that no longer exist.
 fn normalize(path: &Path) -> PathBuf {
-    path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
+    dunce::canonicalize(path).unwrap_or_else(|_| dunce::simplified(path).to_path_buf())
 }
 
 impl HubRegistry {
@@ -100,15 +103,29 @@ impl HubRegistry {
     pub fn load(dirs: &AppDirs) -> Result<HubRegistry, HubError> {
         let path = dirs.hub_registry_file();
         match std::fs::read_to_string(&path) {
-            Ok(text) => toml::from_str(&text).map_err(|e| {
-                HubError::Core(CoreError::Parse {
-                    path,
-                    message: e.to_string(),
-                })
-            }),
+            Ok(text) => toml::from_str(&text)
+                .map(HubRegistry::simplify_paths)
+                .map_err(|e| {
+                    HubError::Core(CoreError::Parse {
+                        path,
+                        message: e.to_string(),
+                    })
+                }),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(HubRegistry::default()),
             Err(e) => Err(CoreError::io("read", path, e).into()),
         }
+    }
+
+    /// Drops the Windows verbatim prefix (`\\?\C:\...`) that versions before
+    /// increment 28 stored, so paths display normally.
+    fn simplify_paths(mut self) -> HubRegistry {
+        for p in &mut self.projects {
+            p.path = dunce::simplified(&p.path).to_path_buf();
+        }
+        for w in &mut self.recent_work {
+            w.project = dunce::simplified(&w.project).to_path_buf();
+        }
+        self
     }
 
     /// Saves atomically.
@@ -337,5 +354,44 @@ mod tests {
         std::fs::create_dir_all(&dirs.config).unwrap();
         std::fs::write(dirs.hub_registry_file(), "projects = 5").unwrap();
         assert!(HubRegistry::load(&dirs).is_err());
+    }
+
+    /// Stored and compared paths never carry the Windows verbatim prefix
+    /// (`\\?\C:\...`) that `Path::canonicalize` returns there.
+    #[test]
+    fn project_paths_have_no_verbatim_prefix() {
+        let (d, dirs) = setup();
+        let p = Project::create(&d.path().join("Game"), "Game").unwrap();
+        let (reg, _) = HubRegistry::update(&dirs, |r| r.add_existing(p.root())).unwrap();
+        let stored = reg.projects[0].path.to_string_lossy().into_owned();
+        assert!(!stored.starts_with(r"\\?\"), "{stored}");
+        assert!(reg.projects[0].path.is_absolute());
+    }
+
+    /// Registries written before increment 28 on Windows hold verbatim
+    /// paths; they load simplified and still match the same project.
+    #[cfg(windows)]
+    #[test]
+    fn verbatim_paths_from_older_registries_are_simplified() {
+        let (d, dirs) = setup();
+        let p = Project::create(&d.path().join("Game"), "Game").unwrap();
+        let verbatim = p.root().canonicalize().unwrap();
+        assert!(verbatim.to_string_lossy().starts_with(r"\\?\"));
+        let old = HubRegistry {
+            projects: vec![KnownProject {
+                path: verbatim.clone(),
+                name: "Game".into(),
+                id: Some(p.id()),
+                last_opened: 1,
+            }],
+            ..HubRegistry::default()
+        };
+        old.save(&dirs).unwrap();
+
+        let reg = HubRegistry::load(&dirs).unwrap();
+        assert_eq!(reg.projects[0].path, dunce::simplified(&verbatim));
+        assert_eq!(reg.position(p.root()), Some(0));
+        let err = HubRegistry::update(&dirs, |r| r.add_existing(p.root())).unwrap_err();
+        assert!(matches!(err, HubError::AlreadyListed(_)));
     }
 }

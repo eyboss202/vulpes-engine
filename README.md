@@ -53,9 +53,9 @@ missing.
 
 | Platform | Status |
 |---|---|
-| Linux | untested (manual verification pending) |
-| Windows | untested (builds and passes tests locally; CI and manual verification pending) |
-| macOS | untested (CI workflow added, no run yet) |
+| Linux | builds and passes tests in CI (manual verification pending) |
+| Windows | builds and passes tests in CI (manual verification pending) |
+| macOS | builds and passes tests in CI (manual verification pending) |
 
 Status labels follow the evidence: *verified* (manually tested by the
 maintainer), *builds and passes tests in CI*, or *untested*.

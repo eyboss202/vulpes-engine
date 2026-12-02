@@ -9,6 +9,31 @@ use crate::camera::OrbitCamera;
 use crate::preview::{PreviewObject, PreviewRenderer, PreviewTarget};
 use crate::textures::MaterialTextures;
 
+/// Held for the whole life of a GPU test, so the tests of one test binary
+/// use the GPU one at a time.
+///
+/// Cargo runs the tests of a binary on parallel threads. Creating and
+/// destroying several wgpu instances and devices concurrently crashed Mesa
+/// lavapipe (the software Vulkan driver used in Linux CI) with SIGSEGV, so
+/// every test that creates a device takes this guard first and keeps it
+/// until its device is dropped (declare it before the device or harness).
+#[derive(Debug)]
+pub struct GpuTestGuard {
+    _guard: std::sync::MutexGuard<'static, ()>,
+}
+
+/// Waits until no other GPU test of this process is running; see
+/// [`GpuTestGuard`]. A test that panicked while holding the lock does not
+/// make the others fail.
+pub fn gpu_test_guard() -> GpuTestGuard {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    GpuTestGuard {
+        _guard: LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner),
+    }
+}
+
 /// A GPU device created without a window.
 #[derive(Debug)]
 pub struct HeadlessGpu {

@@ -10,16 +10,33 @@ use std::sync::Arc;
 
 use image::{Rgba, RgbaImage};
 use vulpes_core::{AlphaMode, Material, TextureSlot};
+use vulpes_render::headless::{GpuTestGuard, gpu_test_guard};
 use vulpes_render::{HeadlessGpu, MaterialTextures, OrbitCamera, PreviewRenderer, PreviewShape};
 
 const SIZE: (u32, u32) = (256, 256);
 
-fn gpu() -> Option<(HeadlessGpu, PreviewRenderer)> {
+/// A headless GPU that holds the process-wide GPU test lock until dropped
+/// (see `GpuTestGuard`: parallel devices crashed lavapipe in CI).
+struct TestGpu {
+    gpu: HeadlessGpu,
+    // Declared last so it is released after the device is dropped.
+    _guard: GpuTestGuard,
+}
+
+impl std::ops::Deref for TestGpu {
+    type Target = HeadlessGpu;
+    fn deref(&self) -> &HeadlessGpu {
+        &self.gpu
+    }
+}
+
+fn gpu() -> Option<(TestGpu, PreviewRenderer)> {
+    let guard = gpu_test_guard();
     match HeadlessGpu::new() {
         Ok(gpu) => {
             eprintln!("rendering on {}", gpu.adapter);
             let renderer = PreviewRenderer::new(&gpu.device, &gpu.queue);
-            Some((gpu, renderer))
+            Some((TestGpu { gpu, _guard: guard }, renderer))
         }
         Err(e) => {
             eprintln!("SKIPPED: {e}");

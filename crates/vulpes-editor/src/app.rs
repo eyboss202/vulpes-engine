@@ -2294,9 +2294,9 @@ mod tests {
     fn input_keys_are_bound_by_pressing_them() {
         use egui_kittest::kittest::Queryable;
         use vulpes_core::{InputKey, InputMap};
-        if !vulpes_ui::testing::gpu_available_or_skip("editor input settings") {
+        let Some(_gpu) = vulpes_ui::testing::gpu_test_or_skip("editor input settings") else {
             return;
-        }
+        };
         let dir = tempfile::tempdir().unwrap();
         let dirs = AppDirs::under(&dir.path().join("home"));
         let (project, _) = sample_project(dir.path());
@@ -2382,9 +2382,9 @@ mod tests {
     /// `target/screenshots/editor-*.png`.
     #[test]
     fn screenshots() {
-        if !vulpes_ui::testing::gpu_available_or_skip("editor screenshots") {
+        let Some(_gpu) = vulpes_ui::testing::gpu_test_or_skip("editor screenshots") else {
             return;
-        }
+        };
         let dir = tempfile::tempdir().unwrap();
         let dirs = AppDirs::under(&dir.path().join("home"));
         let (project, id) = sample_project(dir.path());

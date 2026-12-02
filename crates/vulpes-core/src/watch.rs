@@ -31,7 +31,7 @@ impl ProjectWatcher {
             .map_err(|e| CoreError::io("create directory", &assets_dir, e))?;
         // Canonicalize so that event paths (which are canonical on some
         // platforms, e.g. /private/var on macOS) match.
-        let assets_dir = assets_dir.canonicalize().unwrap_or(assets_dir);
+        let assets_dir = dunce::canonicalize(&assets_dir).unwrap_or(assets_dir);
         let (tx, rx) = channel();
         let mut watcher = notify::recommended_watcher(tx).map_err(watch_err)?;
         watcher
