@@ -73,68 +73,69 @@ Increment order follows `docs/MASTER_PROMPT.md` §0.8.
   (committed in `901fab8`; GUI → `docs/MANUAL_TESTS.md` V11).
 - Increment 27 — Vulpes logo as window icon of every app and in the Hub navigation; 231 tests
   (committed in `55cee3e`; GUI → `docs/MANUAL_TESTS.md` L1–L3).
+- Increment 28 — CI fix (GPU test lock for lavapipe) and Windows paths without `\\?\` (`dunce`); 233 tests
+  (committed in `4b2f9d2`). CI result of that push not checked: `gh` is not logged in on this Linux machine.
 
 ## In progress
 
-### Increment 28 — fix: CI crash on Linux and Windows paths shown as `\\?\C:\…`
+Owner request (2026-12-07): add the differentiating ideas to the plan (now in `docs/ROADMAP.md`,
+"Planned differentiators") and keep developing, with priority on **performance** and **security**.
+Order: 29 security hardening → 30 release-build optimization → 31 "Settle physics" in the Editor →
+32 semantic scene diff (`vulpes scene diff`).
 
-Owner request (2026-12-02): CI must pass on GitHub when this increment ends. Branch suggestion: `fix/ci-and-paths`.
+### Increment 29 — security hardening of untrusted inputs
 
-**CI.** Run 46788469451 (commit `55cee3e`) failed only on `ubuntu-latest`: `vulpes-render --test render` died
-with SIGSEGV after two tests. Flaky (the same tests passed on `901fab8`; logo commit did not touch render):
-every render test creates its own wgpu instance + device in parallel on Mesa lavapipe, which is not safe
-against concurrent instance/device creation and teardown. Fix: one process-wide lock held for the whole
-life of each GPU test (render tests and the egui_kittest screenshot tests), poison-tolerant. Also bump
-`actions/checkout` v4 → v5 (Node 20 deprecation annotation). The earlier failure (run 41837772226,
-Windows GPU wait timeout) was already fixed in increment 24.
+Imported glTF files and textures come from outside the project and must never hang, exhaust memory or
+crash the tools. Findings from a review (2026-12-07): (a) glTF nodes reached through several parents
+(a DAG, which the glTF crate does not reject) are walked once per path → exponential time; (b) a primitive
+without normals is unwelded (one vertex per index) *before* the vertex cap is checked → unbounded allocation;
+(c) textures are decoded with the `image` crate's default limits (no dimension cap).
+Branch suggestion: `fix/untrusted-input-hardening`.
 
-**Paths.** `Path::canonicalize` on Windows returns verbatim paths (`\\?\C:\Users\…`); the Hub shows them,
-the CLI prints them, and a project registered with and without the prefix compares unequal. Fix: `dunce`
-(CC0-1.0 OR MIT-0 OR Apache-2.0, no dependencies) strips the prefix whenever the path is representable
-without it.
+- [ ] 1. glTF: each node visited once (a node reachable twice is an error), index count checked against the
+      vertex cap before unwelding; tests with hostile files.
+- [ ] 2. Textures: explicit decode limits (max dimension, max allocation) in validation and in the renderer; test.
+- [ ] 3. `SECURITY.md`/docs: what untrusted input Vulpes accepts and the limits; checks; "Ready to commit".
 
-- [x] 1. GPU test lock: `vulpes-render` tests (`gpu()` returns a guard) and `vulpes-ui::testing`
-      (`gpu_available_or_skip` → guard) at all GUI call sites; `actions/checkout@v5`.
-      → `vulpes_render::headless::{GpuTestGuard, gpu_test_guard}` (static `Mutex`, poison-tolerant), re-exported
-        by `vulpes-ui::testing`; GUI tests now start with
-        `let Some(_gpu) = vulpes_ui::testing::gpu_test_or_skip(..) else { return };` (6 tests in 4 crates; the
-        guard is bound first so it is released after the harness). Render tests wrap `HeadlessGpu` in a
-        `TestGpu` (Deref) that holds the guard. Lavapipe cannot be reproduced on this Windows machine: the CI
-        run after the owner's push is the real check.
-- [x] 2. Workspace dependency `dunce` 1.0.5; every `canonicalize` in `vulpes-core` / `vulpes-app` →
-      `dunce::canonicalize`; Hub registry simplifies paths stored by older versions on load; tests.
-      → Hub `normalize` also simplifies paths of missing folders (`dunce::simplified`), so an old verbatim entry
-        still matches. 2 tests (one Windows-only: an old registry with `\\?\` paths loads simplified and still
-        blocks a duplicate import).
-- [x] 3. Check remaining places that show or compare paths; Hub screenshot shows `C:\…`.
-      → no `canonicalize` left outside tests; CLI paths come from `Project::discover` (now dunce). Hub
-        screenshot shows `C:\Users\…\Desert-Racer`.
-- [x] 4. Docs, full checks (also `--locked` like CI), "Ready to commit" entry; owner pushes and confirms the
-      CI run is green.
-      → README platform table: all three "builds and passes tests in CI" (run 43797034933 on `901fab8` was
-        green on Linux, Windows and macOS; run 46788469451 green on Windows and macOS). KNOWN_LIMITATIONS
-        Platforms updated.
-      → `cargo deny` now failed locally: `pin-project-lite` 0.2.17 (via zbus/accesskit) was yanked after the
-        last CI run, so the CI deny job would fail on any push. `cargo update -p pin-project-lite` → 0.2.19.
-      → fmt ✔ clippy --locked -D warnings ✔ build --all-targets --locked ✔ test --locked ✔ (233) deny ✔;
-        personal-path scan clean. Waiting for the owner's push to confirm CI (esp. ubuntu render tests).
+### Increment 30 — optimized release builds
+
+- [ ] 1. `[profile.release]`: thin LTO across crates, `codegen-units = 1`, debug info stripped; measure build
+      time and binary size before/after; document in README (how to build optimized binaries).
+- [ ] 2. Checks; "Ready to commit".
+
+### Increment 31 — "Settle physics" in the Editor (planned differentiator D3)
+
+Select objects with dynamic rigid bodies, run the physics simulation in the Editor until they come to rest,
+and keep the resting transforms as one undo step (no Play mode round trip).
+
+- [ ] 1. `vulpes-physics`: `settle(scene, entities, max_steps)` → resting transforms; tests (box falls onto ground).
+- [ ] 2. Core edit op that applies a set of transforms as one undoable change; Editor action (menu + shortcut).
+- [ ] 3. CLI `vulpes scene settle`; docs; manual tests; checks; "Ready to commit".
+
+### Increment 32 — semantic scene diff (planned differentiator D2, first step)
+
+- [ ] 1. `vulpes-core`: diff two scenes by entity UUID (added/removed/renamed/moved/components changed).
+- [ ] 2. CLI `vulpes scene diff A B` (text + `--json`), usable as a Git `diff` driver (`docs/CLI.md`); tests.
+- [ ] 3. Docs; checks; "Ready to commit".
 
 ## Next step
 
-First: after the owner pushes increment 28, check the GitHub CI run (`gh run list --limit 3`, read-only); if a job
-fails, fix it before anything else (owner requirement 2026-12-02: CI must be green at the end of each increment).
-Then increment 29: pick the next non-reserved Stage 3 item (candidates: GPU timestamp queries for the overlay,
-spot-light shadows, bloom on an HDR target, binary mesh cache in `.vulpes/cache/`, physics joints/triggers)
-and write its steps under "In progress".
-Increments may continue while earlier ones are uncommitted (owner decision 2026-11-03). Scripting, export targets, plugin ABI and networking
-wait for the owner (§0.9). Owner, in parallel: push so CI runs, run `docs/MANUAL_TESTS.md`.
+Continue with the first unticked step above. When `gh` is available, check the CI run of `4b2f9d2`
+(`gh run list --limit 3`, read-only). Scripting, export targets, plugin ABI and networking wait for the
+owner (§0.9).
 
 ## Open questions / decisions for the owner
 
+- **Future license (owner, 2026-12-07): "when it is finished it will stop being open source."** This changes a
+  fixed decision (`docs/MASTER_PROMPT.md` §0.10, ADR 0003) — nothing was changed in the license files.
+  Facts to weigh: versions already published under MIT OR Apache-2.0 stay usable under those licenses forever
+  (they cannot be withdrawn); as the copyright holder you can release *later* versions under another license;
+  external contributions arrive under MIT OR Apache-2.0, which allows including them in a closed product if
+  their notices are kept. Dependencies are permissive only, so closing the source is not blocked by them.
+  Until you decide, the repository stays MIT OR Apache-2.0 and the README/CLAUDE.md rules stay as they are.
 - ADR 0008 (own OS-dirs code instead of `directories`, to avoid an MPL-2.0
   transitive dependency) — decided without asking per your instruction; review if you prefer
   allowing MPL-2.0 instead.
-- CI runs on push (see increment 28 for the last failure and its fix).
 - The GitHub remote is already `eyboss202/vulpes-engine`; the crates' `repository` URL now matches it.
 
 ## Blockers
@@ -143,32 +144,16 @@ _None._
 
 ## Ready to commit
 
-Increments 1–27 are committed (`e1e39a6`, `4256289`, `901fab8`, `55cee3e`).
+Increments 1–28 are committed (`e1e39a6`, `4256289`, `901fab8`, `55cee3e`, `4b2f9d2`).
 
-### 28. Increment 28 — fix CI crash on Linux and Windows verbatim paths
+### Roadmap differentiators + serde_json security update
 
-- Branch: `fix/ci-and-paths`
-- Message: `fix: serialize GPU tests (lavapipe crash in CI) and show Windows paths without the \\?\ prefix`
-- Files: `.github/workflows/ci.yml`, `Cargo.toml`, `Cargo.lock`, `crates/vulpes-app/{Cargo.toml,src/hub.rs}`,
-  `crates/vulpes-core/{Cargo.toml,src/ops.rs,src/project.rs,src/watch.rs}`,
-  `crates/vulpes-render/{src/headless.rs,tests/render.rs}`, `crates/vulpes-ui/src/testing.rs`,
-  `crates/{vulpes-editor,vulpes-hub,vulpes-material-studio,vulpes-player}/src/app.rs`, `README.md`,
-  `docs/KNOWN_LIMITATIONS.md`, `docs/STATUS.md`
-- Checks (Windows 11, Rust 1.100.0): fmt ✔, clippy --locked -D warnings ✔, build --all-targets --locked ✔,
-  test --locked ✔ (233 tests), cargo deny ✔. Personal-path scan: clean.
-- After pushing: check that the "CI" run on GitHub is green on all five jobs (`gh run list --limit 1`).
-- PR title: "Fix CI crash on Linux and Windows verbatim paths"
-- PR description: The Linux CI job crashed with SIGSEGV in the render
-  tests: every test created its own wgpu instance and device on parallel
-  threads, which Mesa lavapipe does not survive reliably. GPU tests now
-  take a process-wide lock (`vulpes_render::headless::gpu_test_guard`,
-  used by the render tests and through `vulpes_ui::testing::gpu_test_or_skip`
-  by the egui_kittest screenshot tests) and hold it until their device
-  is dropped. On Windows, project paths were canonicalized to verbatim
-  paths (`\\?\C:\...`) and shown that way in the Hub and the CLI; Vulpes
-  now uses `dunce` (CC0-1.0 OR MIT-0 OR Apache-2.0) to canonicalize, and
-  the Hub simplifies paths saved by older versions when it loads its
-  list. Also updates the yanked `pin-project-lite` 0.2.17 to 0.2.19 (cargo
-  deny failed on it), moves CI to `actions/checkout@v5` (Node 20
-  deprecation), and records in the README that all three platforms
-  build and pass the tests in CI.
+- Branch: `chore/roadmap-and-serde-json`
+- Message: `chore: plan differentiators in the roadmap and update serde_json for RUSTSEC-2026-0649/0650`
+- Files: `Cargo.toml`, `Cargo.lock`, `docs/ROADMAP.md`, `docs/STATUS.md`
+- Why the update: `cargo deny` started failing on `serde_json` 1.0.154 (RUSTSEC-2026-0649 RawValue validation
+  skip, RUSTSEC-2026-0650 stack overflow on untrusted input; glTF JSON is untrusted input) → 1.0.157.
+  Without it the CI `deny` job fails on any push.
+- Checks (Linux, Rust 1.99.1): fmt ✔, clippy --all-targets --locked -D warnings ✔, test --locked ✔
+  (232 tests; the 233rd is Windows-only), cargo deny ✔. Personal-path scan of the diff: clean.
+- Increments 29–32 are planned under "In progress" but not started (no code changes yet).

@@ -21,7 +21,7 @@ vulpes-physics = { path = "crates/vulpes-physics" }
 # Serialization and data
 serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.1.8"
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 uuid = { version = "1.29.0", features = ["v4", "serde"] }
 
 # Errors and diagnostics
